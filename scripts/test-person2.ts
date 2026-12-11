@@ -488,7 +488,7 @@ async function main(): Promise<void> {
     const distEntry = resolve(process.cwd(), "dist/server/index.js");
     const spawnArgs = existsSync(distEntry)
       ? [distEntry]
-      : ["--import", "tsx", resolve(process.cwd(), "src/server/index.ts")];
+      : ["--import", import.meta.resolve("tsx"), resolve(process.cwd(), "src/server/index.ts")];
     const bootPort = 39871;
     const child = spawn(process.execPath, spawnArgs, {
       cwd: tempDir,
@@ -499,6 +499,7 @@ async function main(): Promise<void> {
     try {
       let ready = false;
       for (let attempt = 0; attempt < 30; attempt++) {
+        if (child.exitCode !== null) break;
         try {
           const resp = await fetch(`http://127.0.0.1:${bootPort}/api/health`);
           if (resp.ok) {
@@ -512,10 +513,12 @@ async function main(): Promise<void> {
           await new Promise((r) => setTimeout(r, 150));
         }
       }
-      assert.ok(ready, "Standalone server entrypoint failed to respond on /api/health");
+      assert.ok(ready, `Standalone server entrypoint failed to respond on /api/health (exitCode=${child.exitCode})`);
     } finally {
-      child.kill();
-      await new Promise((r) => child.once("exit", () => r(undefined)));
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill();
+        await new Promise((r) => child.once("exit", () => r(undefined)));
+      }
     }
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
