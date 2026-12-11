@@ -1,7 +1,8 @@
+import { aiColumnMapper } from "../engines/adaption-client.js";
 import { createApp } from "./app.js";
 
 const port = Number(process.env.PORT ?? 3000);
-const { app, db } = createApp();
+const { app, db } = createApp({ aiMapper: aiColumnMapper });
 
 const server = app.listen(port, () => {
   console.log(`Smart Inventory AI server listening on http://localhost:${port}`);

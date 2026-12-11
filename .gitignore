@@ -7,10 +7,11 @@ dist/
 .env.*
 !.env.example
 
-# Local SQLite database files
+# Local SQLite database & Adaption training artifacts
 data/*.db
 data/*.db-shm
 data/*.db-wal
+data/adaption/
 
 # Logs & OS files
 *.log

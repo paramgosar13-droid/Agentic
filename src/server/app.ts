@@ -8,6 +8,7 @@ import {
   type AiColumnMapper,
 } from "../engines/dataset-ingestor.js";
 import { registerPerson3Routes } from "./weights-routes.js";
+import { registerBrainRoutes } from "./brain-routes.js";
 import type { CanonicalField } from "../types/canonical.js";
 
 export interface CreateAppOptions {
@@ -273,6 +274,12 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
   registerPerson3Routes(app, {
     db: db.raw,
     getModels: () => db.getAdaptationModels(),
+  });
+
+  registerBrainRoutes(app, {
+    db: db.raw,
+    getModels: () => db.getAdaptationModels(),
+    getItemCostINR: (sku) => db.getInventoryItem(sku)?.unitCostINR ?? null,
   });
 
   return { app, db, ingestor };
