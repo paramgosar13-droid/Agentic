@@ -12,9 +12,12 @@
     "build": "tsc",
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit",
-    "generate:datasets": "tsx scripts/generate-test-datasets.ts"
+    "generate:datasets": "tsx scripts/generate-test-datasets.ts",
+    "test:person2": "tsx scripts/test-person2.ts"
   },
   "dependencies": {
+    "@types/express": "^5.0.6",
+    "express": "^5.3.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
