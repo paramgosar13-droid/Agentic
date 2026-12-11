@@ -34,7 +34,13 @@ export function initWeightsTable(db: SqlDb): void {
 }
 
 export function getStoredWeights(db: SqlDb): StoredWeights {
-  const row = db.prepare(`SELECT * FROM supplier_decision_weights WHERE id = 1`).get();
+  let row: any;
+  try {
+    row = db.prepare(`SELECT * FROM supplier_decision_weights WHERE id = 1`).get();
+  } catch {
+    initWeightsTable(db);
+    row = db.prepare(`SELECT * FROM supplier_decision_weights WHERE id = 1`).get();
+  }
   if (!row) {
     initWeightsTable(db);
     return { ...DEFAULT_WEIGHTS, feedbackCount: 0, updatedAt: new Date().toISOString() };
@@ -49,7 +55,9 @@ export function getStoredWeights(db: SqlDb): StoredWeights {
 }
 
 export function saveWeights(db: SqlDb, weights: DecisionWeights, countFeedback = false): StoredWeights {
+  initWeightsTable(db);
   const w = roundWeights(normalizeWeights(weights));
+  const delta = countFeedback ? 1 : 0;
   db.prepare(
     `INSERT INTO supplier_decision_weights (id, cost_weight, speed_weight, reliability_weight, feedback_count, updated_at)
      VALUES (1, ?, ?, ?, ?, ?)
@@ -59,6 +67,6 @@ export function saveWeights(db: SqlDb, weights: DecisionWeights, countFeedback =
        reliability_weight = excluded.reliability_weight,
        feedback_count = supplier_decision_weights.feedback_count + ?,
        updated_at = excluded.updated_at`
-  ).run(w.costWeight, w.speedWeight, w.reliabilityWeight, 0, new Date().toISOString(), countFeedback ? 1 : 0);
+  ).run(w.costWeight, w.speedWeight, w.reliabilityWeight, delta, new Date().toISOString(), delta);
   return getStoredWeights(db);
 }

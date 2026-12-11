@@ -204,7 +204,8 @@ function classifyRegime(values: number[]): { regime: Regime; z: number | null } 
 // ---------- Mechanism B: weekday seasonality ----------
 function computeSeasonality(values: number[], startDay: number): { factors: number[]; active: boolean } {
   const flat = [1, 1, 1, 1, 1, 1, 1];
-  if (values.length < GATE_DAYS) return { factors: flat, active: false };
+  const nonZeroDays = values.filter((v) => v > 0).length;
+  if (values.length < GATE_DAYS || nonZeroDays < WINDOW) return { factors: flat, active: false };
 
   const sums = new Array<number>(7).fill(0);
   const counts = new Array<number>(7).fill(0);

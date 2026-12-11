@@ -35,9 +35,9 @@ export interface Person3Deps {
 const isApiTrait = (t: unknown): t is ApiTrait => t === "COST" || t === "SPEED" || t === "RELIABILITY";
 
 export function registerPerson3Routes(app: AppLike, deps: Person3Deps): void {
-  // Remember the last ranking so feedback can find the chosen supplier's strengths
+  // Remember the last ranking per SKU so feedback can find the chosen supplier's strengths
   // (the API contract for /feedback has no quotes). Lost on restart, which is fine: weights are in SQLite.
-  let lastRanked: RankedSupplier[] = [];
+  const lastRankedBySku = new Map<string, RankedSupplier[]>();
 
   app.get("/api/inventory/alerts", (_req, res) => {
     try {
@@ -78,7 +78,7 @@ export function registerPerson3Routes(app: AppLike, deps: Person3Deps): void {
 
     const stored = getStoredWeights(deps.db);
     const rec = buildRecommendation(model, quotes as SupplierQuote[], stored);
-    lastRanked = rec.rankedSuppliers;
+    lastRankedBySku.set(sku, rec.rankedSuppliers);
     res.json(rec);
   });
 
@@ -95,7 +95,7 @@ export function registerPerson3Routes(app: AppLike, deps: Person3Deps): void {
     }
 
     const stored = getStoredWeights(deps.db);
-    let ranked = lastRanked;
+    let ranked = lastRankedBySku.get(sku) ?? [];
     // Optional: caller can resend sku + quotes to rank fresh instead of using the cached ranking.
     if (Array.isArray(quotes)) {
       const model = deps.getModels().find((m) => m.sku === sku);
