@@ -1,0 +1,18 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment & secrets (NEVER commit API keys)
+.env
+.env.*
+!.env.example
+
+# Local SQLite database files
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

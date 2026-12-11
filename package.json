@@ -1,0 +1,25 @@
+{
+  "name": "smart-inventory-ai",
+  "version": "0.1.0",
+  "description": "Smart Autonomous Inventory & Dual-Adaptation Owner Brain (INR)",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server/index.ts",
+    "build": "tsc",
+    "start": "node dist/server/index.js",
+    "typecheck": "tsc --noEmit",
+    "generate:datasets": "tsx scripts/generate-test-datasets.ts"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
