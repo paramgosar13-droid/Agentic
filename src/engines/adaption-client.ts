@@ -1,5 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
+import net from "node:net";
 import { resolve } from "node:path";
+
+net.setDefaultAutoSelectFamily(false);
 import { z } from "zod";
 import {
   BrainAskResponseSchema,
@@ -75,6 +78,73 @@ const PermissiveBrainAskSchema = z.object({
   rememberedHabitNote: z.string().nullable().optional(),
 });
 
+const GroundedBrainAnswerSchema = z.object({
+  intent: z.enum(["STOCKOUT_CHECK", "RESTOCK_RECOMMENDATION", "DEMAND_EXPLANATION", "PREFERENCE_UPDATE"]),
+  targetSkuOrName: z.string().nullish(),
+  horizonDays: z.number().nullish(),
+  urgencyOverride: z.enum(["NONE", "SPEED_FIRST", "COST_FIRST"]).nullish(),
+  rememberedHabitNote: z.string().nullish(),
+  answer: z.string().trim().min(5),
+});
+
+export interface GroundedOwnerSnapshot {
+  businessName: string | null;
+  asOfDate: string | null;
+  storeSummary: {
+    totalSkus: number;
+    urgentCount: number;
+    totalStockValueCostINR: number;
+    totalStockValueRetailINR: number;
+    totalDailyRevenueINR: number;
+    totalDailyProfitINR: number;
+    topByDailyRevenueSku: string | null;
+    topByUnitsPerDaySku: string | null;
+    topByDailyProfitSku: string | null;
+    topByMarginPercentSku: string | null;
+    topByHistoricalRevenueSku: string | null;
+    fastestDepletingSku: string | null;
+  };
+  decisionWeights: {
+    costWeight: number;
+    speedWeight: number;
+    reliabilityWeight: number;
+    feedbackCount: number;
+  };
+  savedHabits: string[];
+  skus: Array<{
+    sku: string;
+    name: string;
+    supplierId: string;
+    currentStockUnits: number;
+    unitCostINR: number;
+    sellingPriceINR: number;
+    marginPerUnitINR: number;
+    marginPercent: number;
+    avgDailyDemand: number;
+    dailyRevenueINR: number;
+    dailyProfitINR: number;
+    totalHistoricalUnitsSold: number;
+    totalHistoricalRevenueINR: number;
+    currentRegime: string;
+    zScore: number | null;
+    daysUntilDepletion: number | null;
+    leadTimeDays: number;
+    safetyBufferDays: number;
+    recommendedOrderUnits: number;
+    accuracyPercent: number | null;
+    peakWeekday: string | null;
+    slowestWeekday: string | null;
+    restockOptions: {
+      recommendedSupplier: string | null;
+      estimatedTotalINR: number | null;
+      fastestSupplier: string;
+      fastestTotalINR: number;
+      cheapestSupplier: string;
+      cheapestTotalINR: number;
+    } | null;
+  }>;
+}
+
 export class AdaptionClient {
   private readonly cfg: AdaptionClientConfig;
 
@@ -90,7 +160,7 @@ export class AdaptionClient {
           ""
         ),
       adaptionModel: overrides?.adaptionModel ?? process.env.ADAPTION_STACK_MODEL?.trim() ?? "qwen3.8-27b",
-      timeoutMs: overrides?.timeoutMs ?? 15000,
+      timeoutMs: overrides?.timeoutMs ?? 45000,
     };
   }
 
@@ -200,6 +270,46 @@ export class AdaptionClient {
   }
 
   /**
+   * Task 2B: Grounded Second Brain Q&A — sends pre-verified SQLite store snapshot
+   * so Adaption AI directly reasons across all SKUs, margins, INR revenues, regimes,
+   * and supplier options in English or Hinglish without template fallbacks.
+   */
+  public async answerOwnerQuery(
+    query: string,
+    snapshot: GroundedOwnerSnapshot,
+    extraContext?: string | null
+  ) {
+    const trimmed = query.trim();
+    if (!trimmed) return null;
+
+    const prompt =
+      `You are the Owner's Second Brain for an Indian retail/wholesale store using INR (₹ only, never USD). ` +
+      `Answer the owner's question truthfully using ONLY the verified SQLite STORE_SNAPSHOT numbers provided below. ` +
+      `Match the owner's language/tone (Hinglish or concise English). Cite exact SKU codes, item names, INR (₹) amounts, units/day, and depletion days from STORE_SNAPSHOT. Never invent SKUs or numbers.\n` +
+      `- If the owner asks about "hero item", best-selling, highest revenue, or highest profit SKU, compare STORE_SNAPSHOT.storeSummary and STORE_SNAPSHOT.skus directly.\n` +
+      `- If the owner asks to remember a preference/habit, set intent="PREFERENCE_UPDATE" and put the clean rule in rememberedHabitNote.\n` +
+      `Return STRICT valid JSON only:\n` +
+      `{"intent":"STOCKOUT_CHECK"|"RESTOCK_RECOMMENDATION"|"DEMAND_EXPLANATION"|"PREFERENCE_UPDATE","targetSkuOrName":string|null,"horizonDays":number,"urgencyOverride":"NONE"|"SPEED_FIRST"|"COST_FIRST","rememberedHabitNote":string|null,"answer":string}\n` +
+      `INPUT: ${JSON.stringify({
+        query: trimmed,
+        oneOffConstraint: extraContext ?? null,
+        STORE_SNAPSHOT: snapshot,
+      })}`;
+
+    const res = await this.generateJson(prompt, GroundedBrainAnswerSchema, { useMemory: true });
+    if (!res) return null;
+
+    return BrainAskResponseSchema.parse({
+      intent: res.data.intent,
+      targetSkuOrName: res.data.targetSkuOrName ?? null,
+      horizonDays: Math.max(1, Math.round(res.data.horizonDays ?? 7)),
+      urgencyOverride: res.data.urgencyOverride ?? "NONE",
+      rememberedHabitNote: res.data.rememberedHabitNote ?? null,
+      answer: res.data.answer.trim(),
+    });
+  }
+
+  /**
    * Task 3: Plain-English INR conclusion & briefing for Person 3's ranked recommendation.
    * Deterministic lock: never lets AI alter supplier winner, units, or INR total.
    */
@@ -250,59 +360,68 @@ export class AdaptionClient {
     }
   }
 
+  private async fetchWithRetry(url: string, init: RequestInit): Promise<Response | null> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.cfg.timeoutMs);
+      try {
+        const resp = await fetch(url, { ...init, signal: controller.signal });
+        if (resp.ok || resp.status < 500) return resp;
+      } catch {
+        // Retry once on transient network/connect-timeout error
+      } finally {
+        clearTimeout(timer);
+      }
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 350));
+    }
+    return null;
+  }
+
   private async callHuggingFace(userPrompt: string): Promise<string | null> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.cfg.timeoutMs);
+    const base = this.cfg.hfEndpointUrl!.replace(/\/$/, "");
+    const url = base.endsWith("/chat/completions") ? base : `${base}/v1/chat/completions`;
+    const resp = await this.fetchWithRetry(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.cfg.hfApiToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: this.cfg.hfModelName,
+        temperature: 0.1,
+        max_tokens: 512,
+        messages: [
+          { role: "system", content: SYSTEM_GUARD },
+          { role: "user", content: userPrompt },
+        ],
+      }),
+    });
+    if (!resp || !resp.ok) return null;
     try {
-      const base = this.cfg.hfEndpointUrl!.replace(/\/$/, "");
-      const url = base.endsWith("/chat/completions") ? base : `${base}/v1/chat/completions`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.cfg.hfApiToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: this.cfg.hfModelName,
-          temperature: 0.1,
-          max_tokens: 512,
-          messages: [
-            { role: "system", content: SYSTEM_GUARD },
-            { role: "user", content: userPrompt },
-          ],
-        }),
-        signal: controller.signal,
-      });
-      if (!resp.ok) return null;
       const data = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
       return data.choices?.[0]?.message?.content ?? null;
     } catch {
       return null;
-    } finally {
-      clearTimeout(timer);
     }
   }
 
   private async callAdaptionResponses(userPrompt: string, useMemory: boolean): Promise<string | null> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.cfg.timeoutMs);
+    const isStack = this.cfg.adaptionModel.startsWith("stack/") || this.cfg.adaptionModel.startsWith("stack:");
+    const resp = await this.fetchWithRetry(`${this.cfg.adaptionBaseUrl}/api/v1/responses`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.cfg.adaptionApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: this.cfg.adaptionModel,
+        instructions: SYSTEM_GUARD,
+        input: userPrompt,
+        ...(isStack ? { agentic_memory: useMemory, tools: [] } : {}),
+      }),
+    });
+    if (!resp || !resp.ok) return null;
     try {
-      const isStack = this.cfg.adaptionModel.startsWith("stack/") || this.cfg.adaptionModel.startsWith("stack:");
-      const resp = await fetch(`${this.cfg.adaptionBaseUrl}/api/v1/responses`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.cfg.adaptionApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: this.cfg.adaptionModel,
-          instructions: SYSTEM_GUARD,
-          input: userPrompt,
-          ...(isStack ? { agentic_memory: useMemory, tools: [] } : {}),
-        }),
-        signal: controller.signal,
-      });
-      if (!resp.ok) return null;
       const data = (await resp.json()) as {
         output_text?: string;
         output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
@@ -314,8 +433,6 @@ export class AdaptionClient {
       return data.output_text ?? messageText ?? null;
     } catch {
       return null;
-    } finally {
-      clearTimeout(timer);
     }
   }
 }

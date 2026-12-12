@@ -1,0 +1,3241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vyapar Ledger — Smart Inventory &amp; Owner's Second Brain</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-linen: #f4efe6;
+      --bg-parchment: #eae3d5;
+      --bg-surface: #faf7f1;
+      --green-deep: #1b4332;
+      --green-mid: #2d6a4f;
+      --green-sage: #dce6df;
+      --ink-main: #1c231f;
+      --ink-muted: #4d5b52;
+      --rule: #cfc6b4;
+      --rule-strong: #9c927d;
+      --alert-terra: #9a3412;
+      --alert-wash: #f5e6df;
+
+      --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg-linen);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-linen);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-block-start: -3rem;
+      inset-inline-start: 1rem;
+      padding: 0.6rem 1rem;
+      background: var(--green-deep);
+      color: var(--bg-surface);
+      font-weight: 600;
+      text-decoration: none;
+      z-index: 100;
+    }
+
+    .skip-link:focus-visible {
+      inset-block-start: 0.75rem;
+    }
+
+    :where(a:any-link, button, input, select, textarea):focus-visible {
+      outline: 3px solid var(--green-mid);
+      outline-offset: 2px;
+    }
+
+    /* Editorial Top Band */
+    .masthead {
+      background: var(--bg-linen);
+      border-block-end: 1px solid var(--rule-strong);
+    }
+
+    .masthead-inner {
+      max-inline-size: 1240px;
+      margin-inline: auto;
+      padding-inline: clamp(1rem, 3vw, 2.5rem);
+      padding-block: 1.25rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.25rem 2rem;
+    }
+
+    .brand-block {
+      min-inline-size: 0;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green-mid);
+      margin: 0 0 0.25rem;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--green-deep);
+    }
+
+    /* Ledger Telemetry Strip (no boxes, no circles — hairline columns) */
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 0.75rem 0;
+    }
+
+    .telemetry-cell {
+      padding-inline: 1rem;
+      border-inline-start: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-inline-size: 0;
+    }
+
+    .telemetry-cell:first-child {
+      padding-inline-start: 0;
+      border-inline-start: none;
+    }
+
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .telemetry-value {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--ink-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-value.is-ai {
+      color: var(--green-deep);
+    }
+
+    .telemetry-value.is-offline {
+      color: var(--alert-terra);
+    }
+
+    .btn-ledger {
+      appearance: none;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      min-block-size: 2.5rem;
+      padding: 0.5rem 1.05rem;
+      border: 1px solid var(--green-deep);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--green-deep);
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .btn-ledger:hover {
+      background: var(--green-deep);
+      color: var(--bg-surface);
+    }
+
+    .btn-ledger.is-primary {
+      background: var(--green-deep);
+      color: var(--bg-surface);
+    }
+
+    .btn-ledger.is-primary:hover {
+      background: var(--green-mid);
+      border-color: var(--green-mid);
+    }
+
+    .btn-ledger.is-danger {
+      border-color: var(--alert-terra);
+      color: var(--alert-terra);
+    }
+
+    .btn-ledger.is-danger:hover {
+      background: var(--alert-terra);
+      color: var(--bg-surface);
+    }
+
+    /* Accessible Single-Row Tablist */
+    .tabbar-wrap {
+      background: var(--bg-parchment);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .tablist {
+      max-inline-size: 1240px;
+      margin-inline: auto;
+      padding-inline: clamp(1rem, 3vw, 2.5rem);
+      display: flex;
+      overflow-x: auto;
+      gap: 0.25rem;
+      scrollbar-width: thin;
+    }
+
+    [role="tab"] {
+      position: relative;
+      flex: none;
+      appearance: none;
+      background: transparent;
+      border: none;
+      min-block-size: 3rem;
+      padding: 0.75rem 1.15rem;
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+    }
+
+    [role="tab"] .tab-num {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      opacity: 0.75;
+    }
+
+    [role="tab"]:hover {
+      color: var(--green-deep);
+    }
+
+    [role="tab"][aria-selected="true"] {
+      color: var(--green-deep);
+      font-weight: 600;
+    }
+
+    /* WCAG 1.4.1 non-color underline drawn via border so forced-colors preserves it */
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
+      border-block-end: 3px solid var(--green-deep);
+    }
+
+    /* Main Fluid Workspace */
+    main {
+      flex: 1;
+      inline-size: 100%;
+      max-inline-size: 1240px;
+      margin-inline: auto;
+      padding-inline: clamp(1rem, 3vw, 2.5rem);
+      padding-block: 2rem 3rem;
+    }
+
+    /* Keep tabpanel element unstyled; inner .panel-body holds spacing */
+    [role="tabpanel"] {
+      display: block;
+    }
+
+    [role="tabpanel"][hidden] {
+      display: none;
+    }
+
+    .panel-lead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem 2rem;
+      padding-block-end: 1.25rem;
+      border-block-end: 1px solid var(--rule);
+      margin-block-end: 1.75rem;
+    }
+
+    .panel-lead h2 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+      margin: 0;
+      color: var(--green-deep);
+    }
+
+    .panel-lead p {
+      margin: 0;
+      color: var(--ink-muted);
+      max-inline-size: 62ch;
+      font-size: 0.95rem;
+    }
+
+    .ledger-band {
+      padding-block: 1.25rem;
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .ledger-band-title {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--green-mid);
+      margin: 0 0 0.75rem;
+    }
+
+    .split-columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem 2.5rem;
+    }
+
+    .metric-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-block: 0.55rem;
+      border-block-end: 1px dotted var(--rule);
+      font-size: 0.94rem;
+    }
+
+    .metric-line strong {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--green-deep);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-banner {
+      margin-block-start: 1rem;
+      padding: 0.75rem 1rem;
+      border-inline-start: 3px solid var(--green-deep);
+      background: var(--green-sage);
+      color: var(--ink-main);
+      font-size: 0.9rem;
+    }
+
+    .status-banner[hidden] {
+      display: none;
+    }
+
+    /* Native Modal Dialog */
+    dialog {
+      max-inline-size: 440px;
+      inline-size: calc(100% - 2rem);
+      border: 1px solid var(--green-deep);
+      border-radius: 2px;
+      background: var(--bg-surface);
+      color: var(--ink-main);
+      padding: 1.5rem;
+    }
+
+    dialog::backdrop {
+      background: rgba(27, 67, 50, 0.35);
+    }
+
+    dialog h2 {
+      font-family: var(--font-display);
+      color: var(--green-deep);
+      margin: 0 0 0.5rem;
+      font-size: 1.3rem;
+    }
+
+    dialog p {
+      margin: 0 0 1.25rem;
+      color: var(--ink-muted);
+      font-size: 0.94rem;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    .app-footer {
+      border-block-start: 1px solid var(--rule);
+      background: var(--bg-parchment);
+      padding-inline: clamp(1rem, 3vw, 2.5rem);
+      padding-block: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    /* Step 2: Upload & AI Mapping Forms & Responsive Ledger Table */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem 2rem;
+      margin-block-end: 1.25rem;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .field-group label,
+    .ledger-fieldset legend {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green-deep);
+    }
+
+    .field-hint {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .ledger-input,
+    .ledger-textarea,
+    .ledger-select {
+      inline-size: 100%;
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+      color: var(--ink-main);
+      background: var(--bg-surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      padding: 0.55rem 0.75rem;
+      min-block-size: 2.65rem;
+    }
+
+    .ledger-textarea {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      min-block-size: 9.5rem;
+      resize: vertical;
+    }
+
+    .ledger-input[type="file"] {
+      padding: 0.45rem 0.6rem;
+      font-size: 0.86rem;
+    }
+
+    .sample-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-block-end: 1.25rem;
+    }
+
+    .sample-bar-label {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-inline-end: 0.25rem;
+    }
+
+    .ledger-fieldset {
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      padding: 0.75rem 1rem 0.9rem;
+      margin: 0 0 1.25rem;
+      background: var(--bg-surface);
+    }
+
+    .radio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 2rem;
+      margin-block-start: 0.25rem;
+    }
+
+    .radio-choice {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .radio-choice input[type="radio"] {
+      inline-size: 1.05rem;
+      block-size: 1.05rem;
+      accent-color: var(--green-deep);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1rem;
+    }
+
+    .btn-ledger:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .warning-band {
+      margin-block-start: 1rem;
+      padding: 0.85rem 1rem;
+      border-inline-start: 3px solid var(--alert-terra);
+      background: var(--alert-wash);
+      font-size: 0.88rem;
+    }
+
+    .warning-band[hidden] {
+      display: none;
+    }
+
+    .warning-band ul {
+      margin: 0.35rem 0 0;
+      padding-inline-start: 1.2rem;
+    }
+
+    .mapping-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 0 2rem;
+      border-block-start: 1px solid var(--rule);
+      margin-block: 0.75rem 1.25rem;
+    }
+
+    .mapping-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(170px, 1.05fr);
+      align-items: center;
+      gap: 0.75rem 1rem;
+      padding-block: 0.7rem;
+      border-block-end: 1px dotted var(--rule);
+    }
+
+    .mapping-meta {
+      min-inline-size: 0;
+    }
+
+    .mapping-meta label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--ink-main);
+    }
+
+    .mapping-key {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+
+    .mapping-tag {
+      display: inline-block;
+      margin-inline-start: 0.45rem;
+      padding: 0.08rem 0.38rem;
+      border: 1px solid var(--green-mid);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--green-deep);
+      background: var(--green-sage);
+    }
+
+    .mapping-tag.is-default {
+      border-color: var(--alert-terra);
+      color: var(--alert-terra);
+      background: var(--alert-wash);
+    }
+
+    /* Responsive Ledger Table (@container + Sticky Header) */
+    .table-wrapper {
+      container-type: inline-size;
+      overflow-x: auto;
+      max-block-size: 420px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background: var(--bg-surface);
+      margin-block-start: 0.75rem;
+    }
+
+    .ledger-table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-table caption {
+      text-align: start;
+      padding: 0.65rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      background: var(--bg-parchment);
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .ledger-table th,
+    .ledger-table td {
+      padding: 0.55rem 0.75rem;
+      text-align: start;
+      border-block-end: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+
+    .ledger-table th.is-num,
+    .ledger-table td.is-num {
+      text-align: end;
+      font-family: var(--font-mono);
+    }
+
+    .ledger-table td.is-code {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--green-deep);
+    }
+
+    .ledger-table thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--bg-parchment);
+      color: var(--green-deep);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-block-end: 1px solid var(--rule-strong);
+    }
+
+    .ledger-table tbody tr:hover {
+      background: var(--green-sage);
+    }
+
+    @container (max-width: 600px) {
+      .ledger-table thead {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      .ledger-table tr {
+        display: block;
+        border-block-end: 2px solid var(--rule-strong);
+        padding-block: 0.45rem;
+      }
+
+      .ledger-table td {
+        display: grid;
+        grid-template-columns: 9.5rem 1fr;
+        gap: 0.5rem;
+        text-align: start;
+        white-space: normal;
+        border-block-end: 1px dotted var(--rule);
+      }
+
+      .ledger-table td.is-num {
+        text-align: start;
+      }
+
+      .ledger-table td::before {
+        content: attr(data-label);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+    }
+
+    /* Step 3: Demand, Regime Tags, Urgent Strips & 7-Day Seasonality Bars */
+    .demand-empty {
+      padding: 1.5rem 1.25rem;
+      border: 1px dashed var(--rule-strong);
+      border-radius: 2px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .demand-empty[hidden],
+    #demand-content[hidden] {
+      display: none;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem 1.75rem;
+      border-block: 1px solid var(--rule);
+      padding-block: 1rem;
+    }
+
+    .summary-cell-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .summary-cell-val {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: var(--green-deep);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      margin-block-start: 0.2rem;
+    }
+
+    .summary-cell-val.is-urgent {
+      color: var(--alert-terra);
+    }
+
+    .summary-cell-sub {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      margin-block-start: 0.15rem;
+    }
+
+    .regime-tag {
+      display: inline-block;
+      padding: 0.12rem 0.45rem;
+      border: 1px solid var(--green-mid);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--green-sage);
+      color: var(--green-deep);
+    }
+
+    .regime-tag.is-surging {
+      border-color: var(--green-deep);
+      background: var(--green-deep);
+      color: var(--bg-surface);
+    }
+
+    .regime-tag.is-decaying,
+    .regime-tag.is-volatile {
+      border-color: var(--alert-terra);
+      background: var(--alert-wash);
+      color: var(--alert-terra);
+    }
+
+    .regime-tag.is-dormant {
+      border-color: var(--rule-strong);
+      background: var(--bg-parchment);
+      color: var(--ink-muted);
+    }
+
+    .urgent-list {
+      display: flex;
+      flex-direction: column;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .urgent-row {
+      display: grid;
+      grid-template-columns: minmax(210px, 1.4fr) minmax(180px, 1.2fr) auto;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      padding: 0.8rem 0.75rem;
+      border-block-end: 1px solid var(--rule);
+      border-inline-start: 3px solid var(--alert-terra);
+      background: var(--alert-wash);
+    }
+
+    @media (max-width: 760px) {
+      .urgent-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .urgent-sku-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .urgent-reason {
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      margin-block-start: 0.2rem;
+    }
+
+    .urgent-stats {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-main);
+    }
+
+    .inspector-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(270px, 1fr);
+      gap: 1.5rem 2.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .inspector-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .season-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      padding: 1rem 1.15rem;
+      margin-block-start: 1rem;
+    }
+
+    .season-bars {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.6rem;
+      align-items: end;
+      block-size: 132px;
+      padding-block-start: 1rem;
+      border-block-end: 1px solid var(--rule-strong);
+      margin-block-start: 0.6rem;
+    }
+
+    .season-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      block-size: 100%;
+    }
+
+    .season-bar-track {
+      inline-size: 100%;
+      max-inline-size: 42px;
+      block-size: 96px;
+      display: flex;
+      align-items: flex-end;
+      background: var(--bg-linen);
+      border: 1px solid var(--rule);
+    }
+
+    .season-bar-fill {
+      inline-size: 100%;
+      background: var(--green-mid);
+      transition: block-size 180ms ease;
+    }
+
+    .season-bar-fill.is-peak {
+      background: var(--green-deep);
+    }
+
+    .season-bar-fill.is-low {
+      background: var(--rule-strong);
+    }
+
+    .season-labels {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-block-start: 0.45rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .season-mult {
+      display: block;
+      font-weight: 500;
+      color: var(--green-deep);
+    }
+
+    .spark-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      padding: 0.85rem 1rem;
+      margin-block-start: 1rem;
+    }
+
+    .spark-svg {
+      display: block;
+      inline-size: 100%;
+      block-size: 86px;
+      margin-block-start: 0.4rem;
+    }
+
+    .forecast-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.4rem;
+      margin-block-start: 0.85rem;
+      border-block-start: 1px dotted var(--rule);
+      padding-block-start: 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-strip strong {
+      display: block;
+      color: var(--green-deep);
+      font-size: 0.86rem;
+    }
+
+    .sale-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      padding: 1.1rem 1.2rem;
+    }
+
+    .ledger-table tbody tr.is-selected-row {
+      background: var(--green-sage);
+    }
+
+    /* Step 4: Weights Sliders, Quotes & Second Brain Ledger */
+    .weight-proportion-bar {
+      display: flex;
+      block-size: 12px;
+      inline-size: 100%;
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-block: 0.5rem 1.1rem;
+    }
+
+    .weight-seg-cost { background: var(--green-deep); transition: flex-basis 160ms ease; }
+    .weight-seg-speed { background: var(--green-mid); transition: flex-basis 160ms ease; }
+    .weight-seg-rel { background: #7f745c; transition: flex-basis 160ms ease; }
+
+    .weight-sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem 1.75rem;
+      margin-block-end: 1rem;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-main);
+    }
+
+    .slider-head strong {
+      color: var(--green-deep);
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"].ledger-range {
+      inline-size: 100%;
+      accent-color: var(--green-deep);
+      cursor: pointer;
+    }
+
+    .quote-input {
+      inline-size: 5.75rem;
+      padding: 0.3rem 0.45rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: 2px;
+      background: var(--bg-linen);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink-main);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    .briefing-band {
+      margin-block: 1rem;
+      padding: 1rem 1.15rem;
+      border-inline-start: 3px solid var(--green-deep);
+      background: var(--green-sage);
+      border-radius: 2px;
+    }
+
+    .briefing-band p {
+      margin: 0.35rem 0 0;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--ink-main);
+    }
+
+    .feedback-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-ledger.is-sm {
+      min-block-size: 2rem;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.8rem;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-block-end: 0.9rem;
+    }
+
+    .brain-entry {
+      padding-block: 1rem;
+      border-block-end: 1px solid var(--rule);
+    }
+
+    .brain-q {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      color: var(--green-deep);
+      margin: 0 0 0.4rem;
+    }
+
+    .brain-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.85rem;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      margin-block-end: 0.5rem;
+    }
+
+    .brain-a {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--ink-main);
+      line-height: 1.55;
+    }
+
+    .habit-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .habit-list li {
+      padding: 0.65rem 0.25rem;
+      border-block-end: 1px dotted var(--rule);
+      font-size: 0.92rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .app-footer-inner {
+      max-inline-size: 1240px;
+      margin-inline: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main workspace</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand-block">
+        <p class="eyebrow">Autonomous Smart Inventory &amp; Dual-Adaptation Ledger</p>
+        <h1 id="store-heading">Vyapar Ledger</h1>
+      </div>
+
+      <div class="telemetry-strip" aria-label="Store status">
+        <div class="telemetry-cell">
+          <span class="telemetry-label">Currency</span>
+          <span class="telemetry-value" id="hud-currency">INR (₹)</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-label">Active SKUs</span>
+          <span class="telemetry-value" id="hud-skus">—</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-label">AI Brain</span>
+          <span class="telemetry-value" id="hud-ai">Checking…</span>
+        </div>
+        <div class="telemetry-cell">
+          <button type="button" class="btn-ledger is-danger" id="btn-open-reset">Reset Store</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar-wrap" aria-label="Workspace stages">
+    <div class="tablist" role="tablist" aria-label="Smart Inventory Stages">
+      <button type="button" role="tab" id="tab-upload" aria-selected="true" tabindex="0">
+        <span class="tab-num">01</span> Upload &amp; AI Map
+      </button>
+      <button type="button" role="tab" id="tab-demand" aria-selected="false" tabindex="-1">
+        <span class="tab-num">02</span> Demand &amp; Seasonality
+      </button>
+      <button type="button" role="tab" id="tab-restock" aria-selected="false" tabindex="-1">
+        <span class="tab-num">03</span> Restock &amp; Weights
+      </button>
+      <button type="button" role="tab" id="tab-brain" aria-selected="false" tabindex="-1">
+        <span class="tab-num">04</span> Owner's Second Brain
+      </button>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1">
+    <div id="live-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- PANEL 1: UPLOAD & AI MAP -->
+    <section role="tabpanel" id="panel-upload" aria-labelledby="tab-upload">
+      <div class="panel-body">
+        <div class="panel-lead">
+          <div>
+            <h2>Upload &amp; Canonical Column Map</h2>
+            <p>Normalize messy CSV or JSON exports into the 10-field INR standard using deterministic aliases and Adaption AI.</p>
+          </div>
+        </div>
+
+        <div class="ledger-band" aria-label="Active Ledger Overview">
+          <h3 class="ledger-band-title">Current Store Snapshot</h3>
+          <div class="split-columns" id="step1-overview">
+            <div>
+              <div class="metric-line"><span>Loaded Store</span><strong id="ov-store">None yet</strong></div>
+              <div class="metric-line"><span>Inventory Items in SQLite</span><strong id="ov-items">0</strong></div>
+              <div class="metric-line"><span>Currency Enforcement</span><strong>INR (&#8377;) Only</strong></div>
+            </div>
+            <div>
+              <div class="metric-line"><span>Cost Weight</span><strong id="ov-w-cost">&mdash;</strong></div>
+              <div class="metric-line"><span>Speed Weight</span><strong id="ov-w-speed">&mdash;</strong></div>
+              <div class="metric-line"><span>Reliability Weight</span><strong id="ov-w-rel">&mdash;</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ledger-band">
+          <h3 class="ledger-band-title" id="upload-form-title">Step 1 &mdash; Load Dataset or Pick a Built-In Sample</h3>
+
+          <div class="sample-bar" aria-label="Sample datasets">
+            <span class="sample-bar-label">Quick Sample:</span>
+            <button type="button" class="btn-ledger" data-sample="a">Dataset A &mdash; Clean Caf&eacute; (45d)</button>
+            <button type="button" class="btn-ledger" data-sample="b">Dataset B &mdash; Messy Hinglish</button>
+            <button type="button" class="btn-ledger" data-sample="c">Dataset C &mdash; Sparse / Partial</button>
+          </div>
+
+          <form id="upload-form" aria-labelledby="upload-form-title">
+            <div class="form-grid">
+              <div class="field-group">
+                <label for="input-business-name">Store / Business Name</label>
+                <input class="ledger-input" id="input-business-name" name="businessName" type="text" value="Kirana &amp; Chai Express" required>
+                <p class="field-hint">Displayed across the ledger and Adaption Second Brain prompts.</p>
+              </div>
+              <div class="field-group">
+                <label for="input-file">Upload CSV or JSON File</label>
+                <input class="ledger-input" id="input-file" name="datasetFile" type="file" accept=".csv,.json,text/csv,application/json">
+                <p class="field-hint">Reading happens locally in your browser before AI mapping preview.</p>
+              </div>
+            </div>
+
+            <div class="field-group" style="margin-block-end: 1.25rem;">
+              <label for="input-raw-data">CSV or JSON Raw Data</label>
+              <textarea class="ledger-textarea" id="input-raw-data" name="csvText" placeholder="Paste messy CSV or JSON rows here, upload a file above, or click one of the 3 quick samples..."></textarea>
+            </div>
+
+            <fieldset class="ledger-fieldset">
+              <legend>SQLite Import Mode</legend>
+              <div class="radio-row">
+                <label class="radio-choice">
+                  <input type="radio" name="importMode" value="replace" checked>
+                  <span>Replace existing store inventory (clean slate)</span>
+                </label>
+                <label class="radio-choice">
+                  <input type="radio" name="importMode" value="merge">
+                  <span>Merge / append into existing store items</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="action-row">
+              <button type="submit" id="btn-preview" class="btn-ledger is-primary">Preview &amp; Map Columns</button>
+              <button type="button" id="btn-clear-form" class="btn-ledger">Clear Input</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="ledger-band" id="preview-band" hidden>
+          <h3 class="ledger-band-title">Step 2 &mdash; AI Mapping Inspection &amp; Overrides</h3>
+
+          <div class="split-columns" id="preview-telemetry">
+            <div>
+              <div class="metric-line"><span>Mapping Engine</span><strong id="pv-engine">&mdash;</strong></div>
+              <div class="metric-line"><span>Source Format</span><strong id="pv-format">&mdash;</strong></div>
+              <div class="metric-line"><span>Detected Date Style</span><strong id="pv-datefmt">&mdash;</strong></div>
+            </div>
+            <div>
+              <div class="metric-line"><span>Total Parsed Rows</span><strong id="pv-rows">0</strong></div>
+              <div class="metric-line"><span>Unmapped Extra Headers</span><strong id="pv-unmapped">0</strong></div>
+              <div class="metric-line"><span>Target Currency</span><strong id="pv-currency">INR (&#8377;)</strong></div>
+            </div>
+          </div>
+
+          <div class="warning-band" id="preview-warnings" hidden>
+            <strong>Normalization &amp; Edge-Case Warnings</strong>
+            <ul id="preview-warnings-list"></ul>
+          </div>
+
+          <div style="margin-block-start: 1.25rem;">
+            <h4 class="ledger-band-title">10 Canonical INR Fields (Adjust Any Mapping Override)</h4>
+            <div class="mapping-list" id="mapping-grid"></div>
+          </div>
+
+          <div class="action-row" style="margin-block-end: 1.25rem;">
+            <button type="button" id="btn-repreview" class="btn-ledger">Re-Preview with Overrides</button>
+            <button type="button" id="btn-confirm-import" class="btn-ledger is-primary">Confirm &amp; Load into SQLite</button>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="sample-table-caption" class="table-wrapper">
+            <table class="ledger-table">
+              <caption id="sample-table-caption">Normalized INR Preview Rows (First 5 Records)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Item Name</th>
+                  <th scope="col">Sale Date</th>
+                  <th scope="col" class="is-num">Sold</th>
+                  <th scope="col" class="is-num">Stock</th>
+                  <th scope="col" class="is-num">Cost (&#8377;)</th>
+                  <th scope="col" class="is-num">Price (&#8377;)</th>
+                  <th scope="col" class="is-num">Lead (d)</th>
+                  <th scope="col" class="is-num">Buffer (d)</th>
+                  <th scope="col">Supplier</th>
+                </tr>
+              </thead>
+              <tbody id="preview-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="ledger-band" id="import-result-band" hidden>
+          <h3 class="ledger-band-title">Step 3 &mdash; SQLite Import Confirmed</h3>
+          <div class="split-columns">
+            <div>
+              <div class="metric-line"><span>Imported Store</span><strong id="imp-store">&mdash;</strong></div>
+              <div class="metric-line"><span>Inventory Items Loaded</span><strong id="imp-items">0</strong></div>
+            </div>
+            <div>
+              <div class="metric-line"><span>Sales Rows Recorded</span><strong id="imp-sales">0</strong></div>
+              <div class="metric-line"><span>Import ID</span><strong id="imp-id">&mdash;</strong></div>
+            </div>
+          </div>
+          <div class="action-row" style="margin-block-start: 1rem;">
+            <button type="button" id="btn-goto-demand" class="btn-ledger is-primary">Inspect Demand &amp; Seasonality &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: DEMAND & SEASONALITY -->
+    <section role="tabpanel" id="panel-demand" aria-labelledby="tab-demand" hidden>
+      <div class="panel-body">
+        <div class="panel-lead">
+          <div>
+            <h2>Demand Regimes &amp; Weekday Seasonality</h2>
+            <p>Z-score regime detection, 7-day UTC seasonality factors, walk-forward accuracy, and live sales entry.</p>
+          </div>
+          <div class="action-row">
+            <button type="button" id="btn-refresh-demand" class="btn-ledger">Refresh Demand View</button>
+          </div>
+        </div>
+
+        <div class="demand-empty" id="demand-empty">
+          <div>
+            <strong>No inventory dataset is currently loaded in SQLite.</strong>
+            <p class="field-hint" style="margin-block-start: 0.25rem;">Load Dataset A, B, or C (or upload your own CSV/JSON) in Upload &amp; AI Map to populate demand models and weekday seasonality.</p>
+          </div>
+          <button type="button" id="btn-demand-goto-upload" class="btn-ledger is-primary">Go to Upload &amp; AI Map &rarr;</button>
+        </div>
+
+        <div id="demand-content" hidden>
+          <div class="ledger-band" style="padding-block-start: 0;">
+            <div class="summary-strip" aria-label="Store Demand Telemetry">
+              <div>
+                <div class="summary-cell-label">Tracked SKUs</div>
+                <div class="summary-cell-val" id="dm-total-skus">0</div>
+                <div class="summary-cell-sub" id="dm-asof">As of &mdash;</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">Urgent Stockout Queue</div>
+                <div class="summary-cell-val" id="dm-urgent-count">0</div>
+                <div class="summary-cell-sub" id="dm-healthy-count">0 healthy / 0 dormant</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">Walk-Forward Accuracy</div>
+                <div class="summary-cell-val" id="dm-avg-acc">&mdash;</div>
+                <div class="summary-cell-sub" id="dm-confidence-note">Confidence overview</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">Fastest Depleting</div>
+                <div class="summary-cell-val" id="dm-fastest-days">&mdash;</div>
+                <div class="summary-cell-sub" id="dm-fastest-sku">No urgent items</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ledger-band" id="dm-urgent-band">
+            <h3 class="ledger-band-title">Urgent Stockout &amp; Regime Attention Queue</h3>
+            <div class="status-banner" id="dm-no-urgent" hidden>All tracked SKUs have stock coverage beyond their supplier lead times and safety buffers.</div>
+            <div class="urgent-list" id="dm-urgent-list"></div>
+          </div>
+
+          <div class="ledger-band">
+            <h3 class="ledger-band-title">SKU Inspector, 7-Day UTC Seasonality &amp; Live POS Sale Entry</h3>
+            <div class="inspector-layout">
+              <div>
+                <div class="field-group" style="max-inline-size: 460px;">
+                  <label for="demand-sku-select">Inspect SKU</label>
+                  <select id="demand-sku-select" class="ledger-select"></select>
+                </div>
+
+                <div class="split-columns" style="margin-block-start: 1rem;">
+                  <div>
+                    <div class="metric-line"><span>Regime</span><strong id="ins-regime">&mdash;</strong></div>
+                    <div class="metric-line"><span>Z-Score / Confidence</span><strong id="ins-zscore">&mdash;</strong></div>
+                    <div class="metric-line"><span>Current Stock vs Safety</span><strong id="ins-stock">&mdash;</strong></div>
+                    <div class="metric-line"><span>Depletion Horizon</span><strong id="ins-depletion">&mdash;</strong></div>
+                  </div>
+                  <div>
+                    <div class="metric-line"><span>Avg Daily Demand</span><strong id="ins-avg-demand">&mdash;</strong></div>
+                    <div class="metric-line"><span>Learned Alpha / Bias</span><strong id="ins-alpha">&mdash;</strong></div>
+                    <div class="metric-line"><span>Walk-Forward Accuracy</span><strong id="ins-acc">&mdash;</strong></div>
+                    <div class="metric-line"><span>Cost / MRP (Margin)</span><strong id="ins-margin">&mdash;</strong></div>
+                  </div>
+                </div>
+
+                <div class="season-panel" aria-labelledby="season-panel-title">
+                  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+                    <h4 class="ledger-band-title" id="season-panel-title" style="margin: 0;">7-Day UTC Weekday Seasonality (1.00&times; Baseline)</h4>
+                    <span class="field-hint" id="ins-season-note">Checking history length...</span>
+                  </div>
+                  <div class="season-bars" id="ins-season-bars" role="img" aria-label="7-day weekday seasonality multipliers from Sunday to Saturday"></div>
+                  <div class="season-labels" id="ins-season-labels"></div>
+                </div>
+
+                <div class="spark-wrap" aria-labelledby="spark-title">
+                  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+                    <h4 class="ledger-band-title" id="spark-title" style="margin: 0;">Recorded Sales History &amp; Next 7-Day Forecast</h4>
+                    <span class="field-hint" id="ins-history-span">&mdash;</span>
+                  </div>
+                  <svg id="ins-spark-svg" class="spark-svg" viewBox="0 0 600 90" preserveAspectRatio="none" role="img" aria-label="Historical daily units sold sparkline"></svg>
+                  <div class="forecast-strip" id="ins-forecast-strip" aria-label="Next 7-day forecast units"></div>
+                </div>
+              </div>
+
+              <div class="sale-box">
+                <h4 class="ledger-band-title" id="sale-form-title">Live Sale Entry (Triggers SQLite Re-Adaptation)</h4>
+                <p class="field-hint" style="margin-block-end: 0.9rem;">Simulates a live POS checkout: deducts stock, appends to sales history, and recalculates EMA, Z-score regime, and alerts in under 5 ms.</p>
+                <form id="record-sale-form" aria-labelledby="sale-form-title">
+                  <div class="field-group" style="margin-block-end: 0.85rem;">
+                    <label for="sale-sku-select">SKU Sold</label>
+                    <select id="sale-sku-select" class="ledger-select" required></select>
+                  </div>
+                  <div class="field-group" style="margin-block-end: 0.85rem;">
+                    <label for="sale-units-input">Units Sold</label>
+                    <input id="sale-units-input" class="ledger-input" type="number" min="1" step="1" value="5" required>
+                  </div>
+                  <div class="field-group" style="margin-block-end: 1rem;">
+                    <label for="sale-date-input">Sale Date (YYYY-MM-DD)</label>
+                    <input id="sale-date-input" class="ledger-input" type="date" required>
+                    <p class="field-hint">Defaults to the dataset's latest date so live spikes register cleanly on top of the active window.</p>
+                  </div>
+                  <button type="submit" id="btn-record-sale" class="btn-ledger is-primary" style="inline-size: 100%;">Record Sale &amp; Re-Adapt</button>
+                </form>
+                <div class="status-banner" id="sale-feedback" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ledger-band" style="border-block-end: none;">
+            <h3 class="ledger-band-title">All-SKU Demand &amp; Adaptation Health Ledger</h3>
+            <div tabindex="0" role="region" aria-labelledby="demand-table-caption" class="table-wrapper">
+              <table class="ledger-table">
+                <caption id="demand-table-caption">Click Inspect on any SKU to load its 7-day seasonality and sales history</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">SKU</th>
+                    <th scope="col">Item Name</th>
+                    <th scope="col">Regime</th>
+                    <th scope="col" class="is-num">Z-Score</th>
+                    <th scope="col" class="is-num">Stock</th>
+                    <th scope="col" class="is-num">Avg / Day</th>
+                    <th scope="col" class="is-num">Depletion</th>
+                    <th scope="col" class="is-num">Safety</th>
+                    <th scope="col" class="is-num">Order Qty</th>
+                    <th scope="col" class="is-num">Accuracy</th>
+                    <th scope="col">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="demand-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: RESTOCK & WEIGHTS -->
+    <section role="tabpanel" id="panel-restock" aria-labelledby="tab-restock" hidden>
+      <div class="panel-body">
+        <div class="panel-lead">
+          <div>
+            <h2>Restock Ranking &amp; Decision Weights</h2>
+            <p>Learns your [Cost, Speed, Reliability] trade-offs directly from restock approvals and rejections.</p>
+          </div>
+          <div class="action-row">
+            <button type="button" id="btn-refresh-restock" class="btn-ledger">Refresh Weights &amp; SKUs</button>
+          </div>
+        </div>
+
+        <div class="ledger-band" style="padding-block-start: 0;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+            <h3 class="ledger-band-title" style="margin: 0;">Learned Supplier Trade-Off Weights (Persisted in SQLite)</h3>
+            <span class="field-hint" id="wt-feedback-meta">0 approvals/rejections learned</span>
+          </div>
+
+          <div class="weight-proportion-bar" aria-label="Normalized supplier preference bar">
+            <div class="weight-seg-cost" id="wt-bar-cost" style="flex-basis: 34%;"></div>
+            <div class="weight-seg-speed" id="wt-bar-speed" style="flex-basis: 33%;"></div>
+            <div class="weight-seg-rel" id="wt-bar-rel" style="flex-basis: 33%;"></div>
+          </div>
+
+          <div class="weight-sliders">
+            <div>
+              <div class="slider-head">
+                <label for="slider-cost">Budget / Lower Cost (INR)</label>
+                <strong id="slider-cost-val">34%</strong>
+              </div>
+              <input id="slider-cost" class="ledger-range" type="range" min="5" max="90" step="1" value="34">
+            </div>
+            <div>
+              <div class="slider-head">
+                <label for="slider-speed">Delivery Speed (Days)</label>
+                <strong id="slider-speed-val">33%</strong>
+              </div>
+              <input id="slider-speed" class="ledger-range" type="range" min="5" max="90" step="1" value="33">
+            </div>
+            <div>
+              <div class="slider-head">
+                <label for="slider-rel">Supplier Reliability (%)</label>
+                <strong id="slider-rel-val">33%</strong>
+              </div>
+              <input id="slider-rel" class="ledger-range" type="range" min="5" max="90" step="1" value="33">
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btn-save-weights" class="btn-ledger is-primary">Save Normalized Weights</button>
+            <button type="button" id="btn-reset-weights" class="btn-ledger">Reset to Balanced (34 / 33 / 33)</button>
+            <span class="field-hint" id="wt-save-msg"></span>
+          </div>
+        </div>
+
+        <div class="demand-empty" id="restock-empty" style="margin-block-start: 1.25rem;">
+          <div>
+            <strong>No inventory items loaded yet.</strong>
+            <p class="field-hint" style="margin-block-start: 0.25rem;">Upload or load a sample dataset in Tab 1 to generate Indian wholesale quotes and supplier rankings.</p>
+          </div>
+          <button type="button" id="btn-restock-goto-upload" class="btn-ledger is-primary">Go to Upload &amp; AI Map &rarr;</button>
+        </div>
+
+        <div id="restock-content" hidden>
+          <div class="ledger-band">
+            <h3 class="ledger-band-title">Step 1 &mdash; Select SKU &amp; Competing Indian Wholesale Quotes (INR)</h3>
+
+            <div class="form-grid" style="align-items: end;">
+              <div class="field-group">
+                <label for="restock-sku-select">SKU to Restock</label>
+                <select id="restock-sku-select" class="ledger-select"></select>
+              </div>
+              <div class="action-row">
+                <button type="button" id="btn-seed-quotes" class="btn-ledger">Reset Default INR Quotes</button>
+                <button type="button" id="btn-run-restock" class="btn-ledger is-primary">Rank Suppliers &amp; Get AI Briefing</button>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="quotes-table-caption" class="table-wrapper">
+              <table class="ledger-table">
+                <caption id="quotes-table-caption">Editable Wholesale Quotes (Edit INR Price, Lead Time Days, or Reliability to Test Re-Ranking)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Supplier ID</th>
+                    <th scope="col">Supplier Name</th>
+                    <th scope="col" class="is-num">Unit Cost (&#8377;)</th>
+                    <th scope="col" class="is-num">Lead Time (Days)</th>
+                    <th scope="col" class="is-num">Reliability (0.10&ndash;1.00)</th>
+                  </tr>
+                </thead>
+                <tbody id="restock-quotes-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="ledger-band" id="restock-result-band" hidden style="border-block-end: none;">
+            <h3 class="ledger-band-title">Step 2 &mdash; Ranked Recommendation, Owner Briefing &amp; Feedback Learning</h3>
+
+            <div class="summary-strip" aria-label="Recommended Restock Summary">
+              <div>
+                <div class="summary-cell-label">Top Recommended Supplier</div>
+                <div class="summary-cell-val" id="rk-top-supplier" style="font-size: 1.25rem;">&mdash;</div>
+                <div class="summary-cell-sub" id="rk-top-id">&mdash;</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">Order Quantity</div>
+                <div class="summary-cell-val" id="rk-units">0</div>
+                <div class="summary-cell-sub" id="rk-arrival">Expected arrival: &mdash;</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">Estimated Total (INR)</div>
+                <div class="summary-cell-val" id="rk-total-inr">&#8377;0</div>
+                <div class="summary-cell-sub" id="rk-boost-note">Standard weight balance</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">Briefing Engine</div>
+                <div class="summary-cell-val" id="rk-engine" style="font-size: 1.15rem;">&mdash;</div>
+                <div class="summary-cell-sub" id="rk-weights-used">&mdash;</div>
+              </div>
+            </div>
+
+            <div class="briefing-band" aria-live="polite">
+              <strong style="font-family: var(--font-mono); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green-deep);">Owner Restock Briefing</strong>
+              <p id="rk-briefing-text">&mdash;</p>
+              <p id="rk-confidence-reason" class="field-hint" style="margin-block-start: 0.35rem;"></p>
+            </div>
+
+            <div class="action-row" style="margin-block: 0.75rem;">
+              <label for="reject-trait-select" class="sample-bar-label">If rejecting a supplier, shift weight toward:</label>
+              <select id="reject-trait-select" class="ledger-select" style="max-inline-size: 240px;">
+                <option value="SPEED">Delivery Speed (Days)</option>
+                <option value="COST">Lower Unit Cost (INR)</option>
+                <option value="RELIABILITY">Supplier Reliability (%)</option>
+              </select>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="ranked-table-caption" class="table-wrapper">
+              <table class="ledger-table">
+                <caption id="ranked-table-caption">Click Approve &amp; Learn or Reject on any row to adapt SQLite decision weights immediately</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rank</th>
+                    <th scope="col">Supplier</th>
+                    <th scope="col" class="is-num">Score</th>
+                    <th scope="col" class="is-num">Unit (&#8377;)</th>
+                    <th scope="col" class="is-num">Total (&#8377;)</th>
+                    <th scope="col" class="is-num">Lead (d)</th>
+                    <th scope="col" class="is-num">Rel (%)</th>
+                    <th scope="col">Top Strength</th>
+                    <th scope="col">Coverage</th>
+                    <th scope="col">Owner Feedback</th>
+                  </tr>
+                </thead>
+                <tbody id="restock-ranked-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: OWNER'S SECOND BRAIN -->
+    <section role="tabpanel" id="panel-brain" aria-labelledby="tab-brain" hidden>
+      <div class="panel-body">
+        <div class="panel-lead">
+          <div>
+            <h2>Owner's Second Brain</h2>
+            <p>Ask stockout, surge, or ordering questions in English or Hinglish &mdash; backed by SQLite math &amp; remembered habits.</p>
+          </div>
+          <div class="action-row">
+            <button type="button" id="btn-refresh-habits" class="btn-ledger">Refresh Saved Habits</button>
+          </div>
+        </div>
+
+        <div class="ledger-band" style="padding-block-start: 0;">
+          <h3 class="ledger-band-title" id="brain-form-title">Ask a Business Question (English / Hinglish)</h3>
+
+          <div class="chip-row" aria-label="Example Second Brain prompts">
+            <span class="sample-bar-label" style="align-self: center;">Try:</span>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Mera sabse acha hero item konsa hai?">Hero Item (Hinglish)</button>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Which items will stock out in the next 7 days?">7-Day Stockout Check</button>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Kal Sunday ke liye kaunsa maal jaldi mangwana chahiye? Fast supplier batao">Hinglish Urgent Order</button>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Remember I prefer faster delivery over cheaper wholesale price before weekends">Teach Delivery Habit</button>
+          </div>
+
+          <form id="brain-form" aria-labelledby="brain-form-title">
+            <div class="form-grid" style="margin-block-end: 0.9rem;">
+              <div class="field-group">
+                <label for="brain-query-input">Your Question or Rule to Remember</label>
+                <textarea id="brain-query-input" class="ledger-textarea" style="min-block-size: 5.5rem; font-family: var(--font-sans); font-size: 0.96rem;" placeholder="e.g., Chai premix ka stock kitne din chalega? Or: Remember always buffer 2 extra days before Diwali rush..." required></textarea>
+              </div>
+              <div class="field-group">
+                <label for="brain-extra-habit">Optional One-Off Context / Constraint</label>
+                <input id="brain-extra-habit" class="ledger-input" type="text" placeholder="e.g., Tight cashflow today, prefer cheapest wholesale lot">
+                <p class="field-hint">Passed along with your permanently remembered SQLite business habits.</p>
+              </div>
+            </div>
+            <div class="action-row">
+              <button type="submit" id="btn-ask-brain" class="btn-ledger is-primary">Ask Owner's Second Brain</button>
+              <button type="button" id="btn-clear-brain" class="btn-ledger">Clear History View</button>
+            </div>
+            <div class="warning-band" id="brain-error-banner" hidden>
+              <strong id="brain-error-text"></strong>
+            </div>
+          </form>
+        </div>
+
+        <div class="inspector-layout" style="margin-block-start: 1.25rem;">
+          <div>
+            <h3 class="ledger-band-title">Second Brain Ledger Responses</h3>
+            <div class="demand-empty" id="brain-empty">
+              <div>
+                <strong>Ask a question above to consult Adaption AI + SQLite telemetry.</strong>
+                <p class="field-hint" style="margin-block-start: 0.25rem;">Works in both English and Hinglish, and automatically saves owner preference statements into SQLite.</p>
+              </div>
+            </div>
+            <div id="brain-history-list"></div>
+          </div>
+
+          <div class="sale-box">
+            <h4 class="ledger-band-title">Remembered Business Habits (SQLite)</h4>
+            <p class="field-hint" style="margin-block-end: 0.75rem;">Sentences starting with "Remember..." or "Prefer..." persist here across sessions and shape future answers.</p>
+            <ul class="habit-list" id="brain-habits-list"></ul>
+            <p class="field-hint" id="brain-habits-empty" style="margin-block-start: 0.5rem;">No habits saved yet. Try clicking "Teach Delivery Habit" above.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <span>Dual-Adaptation Engine: Local SQLite Math (&lt;5ms) + Adaption AI Stack</span>
+      <span id="footer-sync">Waiting for server check…</span>
+    </div>
+  </footer>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-dialog-title">
+    <h2 id="reset-dialog-title">Clear Store Inventory?</h2>
+    <p>This removes uploaded items, sales history, and adaptation models from SQLite while keeping your learned supplier decision weights.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn-ledger" id="btn-cancel-reset">Cancel</button>
+      <button type="button" class="btn-ledger is-danger" id="btn-confirm-reset">Yes, Reset Inventory</button>
+    </div>
+  </dialog>
+
+  <script>
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+    function selectTab(nextTab, moveFocus = false) {
+      tabs.forEach((tab, idx) => {
+        const selected = tab === nextTab;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = panels[idx];
+        if (panel) panel.hidden = !selected;
+      });
+      if (moveFocus) {
+        nextTab.focus();
+      }
+      nextTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (nextTab.id === "tab-demand" && typeof loadDemandTab === "function") {
+        loadDemandTab();
+      } else if (nextTab.id === "tab-restock" && typeof loadRestockTab === "function") {
+        loadRestockTab();
+      } else if (nextTab.id === "tab-brain" && typeof loadBrainHabits === "function") {
+        loadBrainHabits();
+      }
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => selectTab(tab, false));
+      tab.addEventListener("keydown", (e) => {
+        let nextIdx = null;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabs.length - 1;
+        if (nextIdx !== null) {
+          e.preventDefault();
+          selectTab(tabs[nextIdx], true);
+        }
+      });
+    });
+
+    function showStatus(msg) {
+      const el = document.getElementById("live-status");
+      el.textContent = msg;
+      el.hidden = false;
+    }
+
+    async function refreshShell() {
+      try {
+        const [healthRes, weightsRes] = await Promise.all([
+          fetch("/api/health"),
+          fetch("/api/weights"),
+        ]);
+        const health = await healthRes.json();
+        const weights = await weightsRes.json();
+
+        const storeName = health.businessName || "Vyapar Ledger";
+        document.getElementById("store-heading").textContent = storeName;
+        document.getElementById("hud-skus").textContent = String(health.skuCount ?? 0);
+
+        const aiEl = document.getElementById("hud-ai");
+        if (health.aiConfigured) {
+          aiEl.textContent = "Adaption Stack Online";
+          aiEl.className = "telemetry-value is-ai";
+        } else {
+          aiEl.textContent = "Offline CPU Fallback";
+          aiEl.className = "telemetry-value is-offline";
+        }
+
+        document.getElementById("ov-store").textContent = health.businessName || "No dataset loaded";
+        document.getElementById("ov-items").textContent = String(health.skuCount ?? 0);
+        document.getElementById("ov-w-cost").textContent = Math.round((weights.costWeight ?? 0.34) * 100) + "%";
+        document.getElementById("ov-w-speed").textContent = Math.round((weights.speedWeight ?? 0.33) * 100) + "%";
+        document.getElementById("ov-w-rel").textContent = Math.round((weights.reliabilityWeight ?? 0.33) * 100) + "%";
+        document.getElementById("footer-sync").textContent = "Synced " + new Date().toLocaleTimeString();
+      } catch (err) {
+        document.getElementById("hud-ai").textContent = "Server Unreachable";
+        document.getElementById("hud-ai").className = "telemetry-value is-offline";
+      }
+    }
+
+    const resetDialog = document.getElementById("reset-dialog");
+    document.getElementById("btn-open-reset").addEventListener("click", () => resetDialog.showModal());
+    document.getElementById("btn-cancel-reset").addEventListener("click", () => resetDialog.close());
+    document.getElementById("btn-confirm-reset").addEventListener("click", async () => {
+      resetDialog.close();
+      try {
+        const res = await fetch("/api/inventory/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (res.ok) {
+          if (typeof selectedDemandSku !== "undefined") selectedDemandSku = null;
+          const sf = document.getElementById("sale-feedback");
+          if (sf) sf.hidden = true;
+          showStatus("Store inventory cleared. Supplier decision weights preserved.");
+          await refreshShell();
+        }
+      } catch {
+        showStatus("Failed to reset store inventory.");
+      }
+    });
+
+    const inrFormatter = new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    });
+
+    const CANONICAL_META = [
+      { key: "sku", label: "SKU Code" },
+      { key: "name", label: "Item Name" },
+      { key: "saleDate", label: "Sale Date" },
+      { key: "unitsSold", label: "Units Sold" },
+      { key: "currentStockUnits", label: "Current Stock" },
+      { key: "unitCostINR", label: "Unit Cost (INR)" },
+      { key: "sellingPriceINR", label: "Selling Price (INR)" },
+      { key: "leadTimeDays", label: "Lead Time (Days)" },
+      { key: "safetyBufferDays", label: "Safety Buffer (Days)" },
+      { key: "supplierId", label: "Supplier ID" },
+    ];
+
+    let lastPreviewPayload = null;
+
+    function formatINR(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? inrFormatter.format(n) : String(value ?? "");
+    }
+
+    function setUploadBusy(busy, label) {
+      const btnPreview = document.getElementById("btn-preview");
+      const btnRe = document.getElementById("btn-repreview");
+      const btnImport = document.getElementById("btn-confirm-import");
+      btnPreview.disabled = busy;
+      btnRe.disabled = busy;
+      btnImport.disabled = busy;
+      if (label) {
+        showStatus(label);
+      }
+    }
+
+    function readColumnOverrides() {
+      const overrides = {};
+      const selects = document.querySelectorAll("#mapping-grid select[data-canonical]");
+      selects.forEach((sel) => {
+        const key = sel.getAttribute("data-canonical");
+        if (key) {
+          overrides[key] = sel.value === "__NONE__" ? null : sel.value;
+        }
+      });
+      return overrides;
+    }
+
+    function renderWarnings(warnings) {
+      const box = document.getElementById("preview-warnings");
+      const list = document.getElementById("preview-warnings-list");
+      list.textContent = "";
+      if (!Array.isArray(warnings) || warnings.length === 0) {
+        box.hidden = true;
+        return;
+      }
+      warnings.forEach((w) => {
+        const li = document.createElement("li");
+        li.textContent = String(w);
+        list.appendChild(li);
+      });
+      box.hidden = false;
+    }
+
+    function renderMappingGrid(headers, mapping) {
+      const grid = document.getElementById("mapping-grid");
+      grid.textContent = "";
+
+      CANONICAL_META.forEach((field) => {
+        const row = document.createElement("div");
+        row.className = "mapping-row";
+
+        const meta = document.createElement("div");
+        meta.className = "mapping-meta";
+
+        const selectId = "map-" + field.key;
+        const lbl = document.createElement("label");
+        lbl.setAttribute("for", selectId);
+        lbl.textContent = field.label;
+
+        const keySpan = document.createElement("span");
+        keySpan.className = "mapping-key";
+        keySpan.textContent = field.key;
+
+        const mappedHeader = mapping && mapping[field.key] ? mapping[field.key] : null;
+        const tag = document.createElement("span");
+        tag.className = mappedHeader ? "mapping-tag" : "mapping-tag is-default";
+        tag.textContent = mappedHeader ? "Mapped" : "Default Fallback";
+
+        meta.appendChild(lbl);
+        meta.appendChild(keySpan);
+        meta.appendChild(tag);
+
+        const sel = document.createElement("select");
+        sel.id = selectId;
+        sel.className = "ledger-select";
+        sel.setAttribute("data-canonical", field.key);
+
+        const noneOpt = document.createElement("option");
+        noneOpt.value = "__NONE__";
+        noneOpt.textContent = "(Unmapped — Use Safe Default)";
+        sel.appendChild(noneOpt);
+
+        (headers || []).forEach((hdr) => {
+          const opt = document.createElement("option");
+          opt.value = hdr;
+          opt.textContent = hdr;
+          sel.appendChild(opt);
+        });
+
+        sel.value = mappedHeader || "__NONE__";
+        row.appendChild(meta);
+        row.appendChild(sel);
+        grid.appendChild(row);
+      });
+    }
+
+    function renderPreviewTable(rows) {
+      const tbody = document.getElementById("preview-table-body");
+      tbody.textContent = "";
+      if (!Array.isArray(rows) || rows.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 10;
+        td.textContent = "No sample rows parsed.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      const cols = [
+        { key: "sku", label: "SKU", cls: "is-code" },
+        { key: "name", label: "Item Name", cls: "" },
+        { key: "saleDate", label: "Sale Date", cls: "is-code" },
+        { key: "unitsSold", label: "Sold", cls: "is-num" },
+        { key: "currentStockUnits", label: "Stock", cls: "is-num" },
+        { key: "unitCostINR", label: "Cost (INR)", cls: "is-num", money: true },
+        { key: "sellingPriceINR", label: "Price (INR)", cls: "is-num", money: true },
+        { key: "leadTimeDays", label: "Lead (d)", cls: "is-num" },
+        { key: "safetyBufferDays", label: "Buffer (d)", cls: "is-num" },
+        { key: "supplierId", label: "Supplier", cls: "is-code" },
+      ];
+
+      rows.forEach((item) => {
+        const tr = document.createElement("tr");
+        cols.forEach((c) => {
+          const td = document.createElement("td");
+          if (c.cls) td.className = c.cls;
+          td.setAttribute("data-label", c.label);
+          const rawVal = item ? item[c.key] : "";
+          td.textContent = c.money ? formatINR(rawVal) : String(rawVal ?? "—");
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function runPreview(useOverrides) {
+      const rawText = document.getElementById("input-raw-data").value.trim();
+      if (!rawText) {
+        showStatus("Paste CSV/JSON data, upload a file, or click one of the 3 quick samples first.");
+        return;
+      }
+
+      const payload = {
+        csvText: rawText,
+        currency: "INR",
+      };
+      if (useOverrides) {
+        payload.columnOverrides = readColumnOverrides();
+      }
+
+      setUploadBusy(true, useOverrides ? "Re-mapping columns with your overrides..." : "Parsing headers & calling Adaption AI column mapper...");
+      try {
+        const res = await fetch("/api/dataset/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "Preview failed. Check CSV/JSON format.");
+          return;
+        }
+
+        lastPreviewPayload = data;
+        document.getElementById("pv-engine").textContent = data.usedAI ? "Adaption AI + Dictionary" : "Deterministic Dictionary";
+        document.getElementById("pv-format").textContent = String(data.sourceFormat || "csv").toUpperCase();
+        document.getElementById("pv-datefmt").textContent = data.detectedDateFormat || "ISO / Mixed";
+        document.getElementById("pv-rows").textContent = String(data.totalRows ?? 0);
+        document.getElementById("pv-unmapped").textContent = String((data.unmappedHeaders || []).length);
+        document.getElementById("pv-currency").textContent = (data.currency || "INR") + " (₹)";
+
+        renderWarnings(data.warnings);
+        renderMappingGrid(data.headers, data.mapping);
+        renderPreviewTable(data.sampleMappedRows);
+
+        document.getElementById("preview-band").hidden = false;
+        document.getElementById("import-result-band").hidden = true;
+        showStatus(
+          "Preview ready: " +
+          (data.totalRows ?? 0) +
+          " rows parsed via " +
+          (data.usedAI ? "Adaption AI" : "dictionary rules") +
+          ". Review mappings or load into SQLite."
+        );
+      } catch (err) {
+        showStatus("Network error while previewing dataset.");
+      } finally {
+        setUploadBusy(false);
+      }
+    }
+
+    async function runImport() {
+      const rawText = document.getElementById("input-raw-data").value.trim();
+      const businessName = document.getElementById("input-business-name").value.trim() || "Kirana & Chai Express";
+      const modeInput = document.querySelector('input[name="importMode"]:checked');
+      const replaceExisting = !modeInput || modeInput.value === "replace";
+
+      if (!rawText) {
+        showStatus("No raw dataset to import.");
+        return;
+      }
+
+      setUploadBusy(true, "Normalizing all rows and writing INR inventory into SQLite...");
+      try {
+        const res = await fetch("/api/dataset/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            csvText: rawText,
+            businessName,
+            replaceExisting,
+            currency: "INR",
+            columnOverrides: readColumnOverrides(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "Import failed.");
+          return;
+        }
+
+        document.getElementById("imp-store").textContent = data.businessName || businessName;
+        document.getElementById("imp-items").textContent = String(data.itemsImported ?? 0);
+        document.getElementById("imp-sales").textContent = String(data.salesRowsImported ?? 0);
+        document.getElementById("imp-id").textContent = data.importId || "saved";
+        document.getElementById("import-result-band").hidden = false;
+
+        showStatus(
+          "Loaded " +
+          (data.itemsImported ?? 0) +
+          " SKUs and " +
+          (data.salesRowsImported ?? 0) +
+          " sales records for " +
+          (data.businessName || businessName) +
+          "."
+        );
+        await refreshShell();
+      } catch {
+        showStatus("Network error while importing dataset.");
+      } finally {
+        setUploadBusy(false);
+      }
+    }
+
+    document.querySelectorAll("[data-sample]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const name = btn.getAttribute("data-sample");
+        if (!name) return;
+        showStatus("Loading sample dataset " + name.toUpperCase() + "...");
+        try {
+          const res = await fetch("/api/samples/" + encodeURIComponent(name));
+          const data = await res.json();
+          if (!res.ok) {
+            showStatus(data.error || "Could not load sample.");
+            return;
+          }
+          document.getElementById("input-business-name").value = data.businessName || "Sample Store";
+          document.getElementById("input-raw-data").value = data.csvText || "";
+          document.getElementById("preview-band").hidden = true;
+          document.getElementById("import-result-band").hidden = true;
+          showStatus("Loaded " + (data.label || "sample") + ". Click Preview & Map Columns next.");
+        } catch {
+          showStatus("Failed to load sample dataset.");
+        }
+      });
+    });
+
+    document.getElementById("input-file").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      document.getElementById("input-raw-data").value = text;
+      const base = file.name.replace(/\.(csv|json)$/i, "").replace(/[_-]+/g, " ").trim();
+      if (base) {
+        document.getElementById("input-business-name").value = base;
+      }
+      document.getElementById("preview-band").hidden = true;
+      document.getElementById("import-result-band").hidden = true;
+      showStatus("Loaded file " + file.name + " (" + text.length + " chars). Click Preview & Map Columns.");
+    });
+
+    document.getElementById("upload-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await runPreview(false);
+    });
+
+    document.getElementById("btn-repreview").addEventListener("click", async () => {
+      await runPreview(true);
+    });
+
+    document.getElementById("btn-confirm-import").addEventListener("click", async () => {
+      await runImport();
+    });
+
+    document.getElementById("btn-clear-form").addEventListener("click", () => {
+      document.getElementById("input-raw-data").value = "";
+      document.getElementById("input-file").value = "";
+      document.getElementById("preview-band").hidden = true;
+      document.getElementById("import-result-band").hidden = true;
+      lastPreviewPayload = null;
+      showStatus("Upload input cleared.");
+    });
+
+    document.getElementById("btn-goto-demand").addEventListener("click", async () => {
+      selectTab(document.getElementById("tab-demand"), true);
+      await loadDemandTab();
+    });
+
+    // Step 3: Demand, Regime Detection, Seasonality & Live Sale Entry
+    const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    let cachedModels = [];
+    let cachedItemsBySku = new Map();
+    let cachedAlerts = { urgentSkus: [], healthySkus: [], dormantSkus: [] };
+    let selectedDemandSku = null;
+
+    function regimeClass(regime) {
+      if (regime === "SURGING") return "regime-tag is-surging";
+      if (regime === "DECAYING" || regime === "VOLATILE") return "regime-tag is-decaying";
+      if (regime === "DORMANT") return "regime-tag is-dormant";
+      return "regime-tag";
+    }
+
+    function renderSeasonalityBars(seasonality, seasonalityActive) {
+      const barsEl = document.getElementById("ins-season-bars");
+      const labelsEl = document.getElementById("ins-season-labels");
+      const noteEl = document.getElementById("ins-season-note");
+      barsEl.textContent = "";
+      labelsEl.textContent = "";
+
+      const arr = Array.isArray(seasonality) && seasonality.length === 7
+        ? seasonality
+        : [1, 1, 1, 1, 1, 1, 1];
+      const maxVal = Math.max(1.5, ...arr);
+
+      noteEl.textContent = seasonalityActive
+        ? "Active (>= 14 days history)"
+        : "Flat 1.00x baseline (< 14 days history)";
+
+      arr.forEach((mult, idx) => {
+        const col = document.createElement("div");
+        col.className = "season-col";
+
+        const track = document.createElement("div");
+        track.className = "season-bar-track";
+
+        const fill = document.createElement("div");
+        const pct = Math.max(4, Math.min(100, Math.round((mult / maxVal) * 100)));
+        fill.style.blockSize = pct + "%";
+        fill.className = "season-bar-fill" + (mult >= 1.1 ? " is-peak" : mult <= 0.88 ? " is-low" : "");
+
+        track.appendChild(fill);
+        col.appendChild(track);
+        barsEl.appendChild(col);
+
+        const lbl = document.createElement("div");
+        const dayName = document.createElement("span");
+        dayName.textContent = WEEKDAYS[idx] || "";
+        const multSpan = document.createElement("span");
+        multSpan.className = "season-mult";
+        multSpan.textContent = Number(mult).toFixed(2) + "x";
+        lbl.appendChild(dayName);
+        lbl.appendChild(multSpan);
+        labelsEl.appendChild(lbl);
+      });
+    }
+
+    function renderSalesSparkline(salesRows, model) {
+      const svg = document.getElementById("ins-spark-svg");
+      const spanEl = document.getElementById("ins-history-span");
+      const forecastEl = document.getElementById("ins-forecast-strip");
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      forecastEl.textContent = "";
+
+      const rows = Array.isArray(salesRows) ? salesRows.slice(-45) : [];
+      if (rows.length === 0) {
+        spanEl.textContent = "No recorded sales rows";
+      } else {
+        spanEl.textContent = rows[0].saleDate + " to " + rows[rows.length - 1].saleDate + " (" + rows.length + " records)";
+      }
+
+      const ns = "http://www.w3.org/2000/svg";
+      const w = 600;
+      const h = 90;
+      const padX = 8;
+      const padY = 10;
+
+      // Baseline horizontal rule
+      const baseLine = document.createElementNS(ns, "line");
+      baseLine.setAttribute("x1", "0");
+      baseLine.setAttribute("y1", String(h - 4));
+      baseLine.setAttribute("x2", String(w));
+      baseLine.setAttribute("y2", String(h - 4));
+      baseLine.setAttribute("stroke", "#cfc6b4");
+      baseLine.setAttribute("stroke-width", "1");
+      svg.appendChild(baseLine);
+
+      if (rows.length >= 2) {
+        const vals = rows.map((r) => Number(r.unitsSold) || 0);
+        const maxV = Math.max(1, ...vals);
+        const stepX = (w - padX * 2) / (vals.length - 1);
+
+        const points = vals.map((v, i) => {
+          const x = padX + i * stepX;
+          const y = (h - padY) - (v / maxV) * (h - padY * 2);
+          return x.toFixed(1) + "," + y.toFixed(1);
+        });
+
+        const area = document.createElementNS(ns, "polygon");
+        area.setAttribute(
+          "points",
+          padX + "," + (h - 4) + " " + points.join(" ") + " " + (padX + (vals.length - 1) * stepX).toFixed(1) + "," + (h - 4)
+        );
+        area.setAttribute("fill", "#dce6df");
+        svg.appendChild(area);
+
+        const poly = document.createElementNS(ns, "polyline");
+        poly.setAttribute("fill", "none");
+        poly.setAttribute("stroke", "#1b4332");
+        poly.setAttribute("stroke-width", "2.2");
+        poly.setAttribute("points", points.join(" "));
+        svg.appendChild(poly);
+      } else if (rows.length === 1) {
+        const dot = document.createElementNS(ns, "rect");
+        dot.setAttribute("x", String(w / 2 - 4));
+        dot.setAttribute("y", String(h / 2 - 4));
+        dot.setAttribute("width", "8");
+        dot.setAttribute("height", "8");
+        dot.setAttribute("fill", "#1b4332");
+        svg.appendChild(dot);
+      }
+
+      const fcast = Array.isArray(model && model.dailyForecast) ? model.dailyForecast.slice(0, 7) : [];
+      fcast.forEach((u, i) => {
+        const cell = document.createElement("div");
+        const day = document.createElement("span");
+        day.textContent = "D+" + (i + 1);
+        const val = document.createElement("strong");
+        val.textContent = Number(u).toFixed(1);
+        cell.appendChild(day);
+        cell.appendChild(val);
+        forecastEl.appendChild(cell);
+      });
+    }
+
+    async function inspectDemandSku(sku, scrollToInspector = false) {
+      const model = cachedModels.find((m) => m.sku === sku) || cachedModels[0];
+      if (!model) return;
+      selectedDemandSku = model.sku;
+
+      const selectInspect = document.getElementById("demand-sku-select");
+      const selectSale = document.getElementById("sale-sku-select");
+      selectInspect.value = model.sku;
+      selectSale.value = model.sku;
+
+      document.querySelectorAll("#demand-table-body tr").forEach((tr) => {
+        tr.classList.toggle("is-selected-row", tr.getAttribute("data-sku") === model.sku);
+      });
+
+      if (scrollToInspector) {
+        selectInspect.scrollIntoView({ behavior: "smooth", block: "center" });
+        showStatus("Inspecting " + model.sku + " — " + model.name + " (" + model.currentRegime + ").");
+      }
+
+      const dateInput = document.getElementById("sale-date-input");
+      if (!dateInput.value || dateInput.dataset.autoDate === "true") {
+        dateInput.value = model.asOfDate || new Date().toISOString().slice(0, 10);
+        dateInput.dataset.autoDate = "true";
+      }
+
+      const regimeEl = document.getElementById("ins-regime");
+      regimeEl.textContent = "";
+      const tag = document.createElement("span");
+      tag.className = regimeClass(model.currentRegime);
+      tag.textContent = model.transitionDetected && model.previousRegime
+        ? model.previousRegime + " -> " + model.currentRegime
+        : model.currentRegime;
+      regimeEl.appendChild(tag);
+
+      document.getElementById("ins-zscore").textContent =
+        (model.zScore !== null && model.zScore !== undefined ? model.zScore.toFixed(2) : "N/A") +
+        " (" + (model.confidence || "LOW") + ")";
+      document.getElementById("ins-stock").textContent =
+        model.currentStockUnits + " units (safety " + Number(model.safetyStock).toFixed(1) + ")";
+      document.getElementById("ins-depletion").textContent =
+        model.daysUntilDepletion === null || model.daysUntilDepletion === undefined
+          ? "Zero velocity"
+          : Number(model.daysUntilDepletion).toFixed(1) + "d (lead " + model.leadTimeDays + "d)";
+      document.getElementById("ins-avg-demand").textContent =
+        Number(model.avgDailyDemand).toFixed(2) + " units/day";
+      document.getElementById("ins-alpha").textContent =
+        "a=" + Number(model.learnedAlpha).toFixed(2) + ", bias=" + Number(model.biasCorrection).toFixed(2) + "x";
+      document.getElementById("ins-acc").textContent =
+        model.accuracyPercent === null || model.accuracyPercent === undefined
+          ? "Pending (>=14d)"
+          : Number(model.accuracyPercent).toFixed(1) + "% (MAPE " + Number(model.mape ?? 0).toFixed(1) + "%)";
+
+      const item = cachedItemsBySku.get(model.sku);
+      if (item) {
+        const marginPct = item.sellingPriceINR > 0
+          ? Math.round(((item.sellingPriceINR - item.unitCostINR) / item.sellingPriceINR) * 100)
+          : 0;
+        document.getElementById("ins-margin").textContent =
+          formatINR(item.unitCostINR) + " / " + formatINR(item.sellingPriceINR) + " (" + marginPct + "%)";
+      } else {
+        document.getElementById("ins-margin").textContent = "—";
+      }
+
+      renderSeasonalityBars(model.seasonality, model.seasonalityActive);
+
+      try {
+        const salesRes = await fetch("/api/dataset/sales?sku=" + encodeURIComponent(model.sku));
+        const salesData = await salesRes.json();
+        renderSalesSparkline(salesData.sales || [], model);
+      } catch {
+        renderSalesSparkline([], model);
+      }
+    }
+
+    function renderDemandSummaryAndLists() {
+      const total = cachedModels.length;
+      const urgent = cachedAlerts.urgentSkus || [];
+      const healthy = cachedAlerts.healthySkus || [];
+      const dormant = cachedAlerts.dormantSkus || [];
+
+      document.getElementById("dm-total-skus").textContent = String(total);
+      document.getElementById("dm-asof").textContent = "As of " + ((cachedModels[0] && cachedModels[0].asOfDate) || "—");
+
+      const urgentEl = document.getElementById("dm-urgent-count");
+      urgentEl.textContent = String(urgent.length);
+      urgentEl.className = urgent.length > 0 ? "summary-cell-val is-urgent" : "summary-cell-val";
+      document.getElementById("dm-healthy-count").textContent = healthy.length + " healthy / " + dormant.length + " dormant";
+
+      const normalAcc = cachedModels
+        .filter((m) => typeof m.accuracyPercent === "number" && Number.isFinite(m.accuracyPercent))
+        .map((m) => m.accuracyPercent);
+      if (normalAcc.length > 0) {
+        const avg = normalAcc.reduce((s, v) => s + v, 0) / normalAcc.length;
+        document.getElementById("dm-avg-acc").textContent = avg.toFixed(1) + "%";
+        document.getElementById("dm-confidence-note").textContent = normalAcc.length + " of " + total + " SKUs calibrated";
+      } else {
+        document.getElementById("dm-avg-acc").textContent = "Low Hist";
+        document.getElementById("dm-confidence-note").textContent = "< 14d history (cold-start EMA)";
+      }
+
+      const withDepletion = cachedModels
+        .filter((m) => typeof m.daysUntilDepletion === "number" && Number.isFinite(m.daysUntilDepletion))
+        .sort((a, b) => a.daysUntilDepletion - b.daysUntilDepletion);
+      const fastest = withDepletion[0];
+      const fastDaysEl = document.getElementById("dm-fastest-days");
+      if (fastest) {
+        fastDaysEl.textContent = Number(fastest.daysUntilDepletion).toFixed(1) + " d";
+        fastDaysEl.className = fastest.daysUntilDepletion <= fastest.leadTimeDays + fastest.safetyBufferDays
+          ? "summary-cell-val is-urgent"
+          : "summary-cell-val";
+        document.getElementById("dm-fastest-sku").textContent = fastest.sku + " (" + fastest.name + ")";
+      } else {
+        fastDaysEl.textContent = "—";
+        fastDaysEl.className = "summary-cell-val";
+        document.getElementById("dm-fastest-sku").textContent = "No active sales velocity";
+      }
+
+      // Urgent queue list
+      const noUrgentEl = document.getElementById("dm-no-urgent");
+      const listEl = document.getElementById("dm-urgent-list");
+      listEl.textContent = "";
+      if (urgent.length === 0) {
+        noUrgentEl.hidden = false;
+      } else {
+        noUrgentEl.hidden = true;
+        urgent.forEach((u) => {
+          const row = document.createElement("div");
+          row.className = "urgent-row";
+
+          const left = document.createElement("div");
+          const head = document.createElement("div");
+          head.className = "urgent-sku-head";
+          const code = document.createElement("strong");
+          code.style.fontFamily = "var(--font-mono)";
+          code.textContent = u.sku;
+          const nm = document.createElement("span");
+          nm.textContent = u.name;
+          const rTag = document.createElement("span");
+          rTag.className = regimeClass(u.regime);
+          rTag.textContent = u.regime;
+          head.appendChild(code);
+          head.appendChild(nm);
+          head.appendChild(rTag);
+
+          const reason = document.createElement("div");
+          reason.className = "urgent-reason";
+          reason.textContent = u.reason;
+          left.appendChild(head);
+          left.appendChild(reason);
+
+          const stats = document.createElement("div");
+          stats.className = "urgent-stats";
+          const depText = u.daysUntilDepletion === null ? "N/A" : Number(u.daysUntilDepletion).toFixed(1) + "d left";
+          const slackText = u.slackDays === null ? "" : " | slack " + Number(u.slackDays).toFixed(1) + "d";
+          stats.textContent =
+            "Stock " + u.currentStockUnits + " | " + depText + slackText + " | Order " + u.recommendedOrderUnits + " u";
+
+          const actions = document.createElement("div");
+          actions.className = "action-row";
+          const btnInspect = document.createElement("button");
+          btnInspect.type = "button";
+          btnInspect.className = "btn-ledger is-sm";
+          btnInspect.textContent = "Inspect";
+          btnInspect.addEventListener("click", () => inspectDemandSku(u.sku, true));
+          const btnDraft = document.createElement("button");
+          btnDraft.type = "button";
+          btnDraft.className = "btn-ledger is-primary is-sm";
+          btnDraft.textContent = "Draft Restock →";
+          btnDraft.addEventListener("click", () => openRestockForSku(u.sku));
+          actions.appendChild(btnInspect);
+          actions.appendChild(btnDraft);
+
+          row.appendChild(left);
+          row.appendChild(stats);
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+      }
+
+      // SKU Dropdowns & All-SKU Table
+      const selInspect = document.getElementById("demand-sku-select");
+      const selSale = document.getElementById("sale-sku-select");
+      selInspect.textContent = "";
+      selSale.textContent = "";
+
+      const tbody = document.getElementById("demand-table-body");
+      tbody.textContent = "";
+
+      cachedModels.forEach((m) => {
+        [selInspect, selSale].forEach((sel) => {
+          const opt = document.createElement("option");
+          opt.value = m.sku;
+          opt.textContent = m.sku + " — " + m.name;
+          sel.appendChild(opt);
+        });
+
+        const tr = document.createElement("tr");
+        tr.setAttribute("data-sku", m.sku);
+
+        const tdSku = document.createElement("td");
+        tdSku.className = "is-code";
+        tdSku.setAttribute("data-label", "SKU");
+        tdSku.textContent = m.sku;
+
+        const tdName = document.createElement("td");
+        tdName.setAttribute("data-label", "Item Name");
+        tdName.textContent = m.name;
+
+        const tdRegime = document.createElement("td");
+        tdRegime.setAttribute("data-label", "Regime");
+        const regSpan = document.createElement("span");
+        regSpan.className = regimeClass(m.currentRegime);
+        regSpan.textContent = m.currentRegime;
+        tdRegime.appendChild(regSpan);
+
+        const tdZ = document.createElement("td");
+        tdZ.className = "is-num";
+        tdZ.setAttribute("data-label", "Z-Score");
+        tdZ.textContent = m.zScore === null || m.zScore === undefined ? "—" : m.zScore.toFixed(2);
+
+        const tdStock = document.createElement("td");
+        tdStock.className = "is-num";
+        tdStock.setAttribute("data-label", "Stock");
+        tdStock.textContent = String(m.currentStockUnits);
+
+        const tdAvg = document.createElement("td");
+        tdAvg.className = "is-num";
+        tdAvg.setAttribute("data-label", "Avg / Day");
+        tdAvg.textContent = Number(m.avgDailyDemand).toFixed(2);
+
+        const tdDep = document.createElement("td");
+        tdDep.className = "is-num";
+        tdDep.setAttribute("data-label", "Depletion");
+        tdDep.textContent = m.daysUntilDepletion === null || m.daysUntilDepletion === undefined
+          ? "—"
+          : Number(m.daysUntilDepletion).toFixed(1) + "d";
+
+        const tdSafety = document.createElement("td");
+        tdSafety.className = "is-num";
+        tdSafety.setAttribute("data-label", "Safety");
+        tdSafety.textContent = Number(m.safetyStock).toFixed(1);
+
+        const tdOrder = document.createElement("td");
+        tdOrder.className = "is-num";
+        tdOrder.setAttribute("data-label", "Order Qty");
+        tdOrder.textContent = String(m.recommendedOrderUnits);
+
+        const tdAcc = document.createElement("td");
+        tdAcc.className = "is-num";
+        tdAcc.setAttribute("data-label", "Accuracy");
+        tdAcc.textContent = m.accuracyPercent === null || m.accuracyPercent === undefined
+          ? "Low (<14d)"
+          : Number(m.accuracyPercent).toFixed(1) + "%";
+
+        const tdAct = document.createElement("td");
+        tdAct.setAttribute("data-label", "Inspect");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-ledger is-sm";
+        btn.textContent = "Inspect";
+        btn.addEventListener("click", () => inspectDemandSku(m.sku, true));
+        tdAct.appendChild(btn);
+
+        tr.appendChild(tdSku);
+        tr.appendChild(tdName);
+        tr.appendChild(tdRegime);
+        tr.appendChild(tdZ);
+        tr.appendChild(tdStock);
+        tr.appendChild(tdAvg);
+        tr.appendChild(tdDep);
+        tr.appendChild(tdSafety);
+        tr.appendChild(tdOrder);
+        tr.appendChild(tdAcc);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadDemandTab() {
+      const emptyEl = document.getElementById("demand-empty");
+      const contentEl = document.getElementById("demand-content");
+      try {
+        const [modelsRes, alertsRes, itemsRes] = await Promise.all([
+          fetch("/api/adaptation/models"),
+          fetch("/api/inventory/alerts"),
+          fetch("/api/inventory/items"),
+        ]);
+        const modelsData = await modelsRes.json();
+        const alertsData = await alertsRes.json();
+        const itemsData = await itemsRes.json();
+
+        cachedModels = modelsData.models || [];
+        cachedAlerts = alertsData || { urgentSkus: [], healthySkus: [], dormantSkus: [] };
+        cachedItemsBySku = new Map((itemsData.items || []).map((it) => [it.sku, it]));
+
+        if (cachedModels.length === 0) {
+          emptyEl.hidden = false;
+          contentEl.hidden = true;
+          return;
+        }
+
+        emptyEl.hidden = true;
+        contentEl.hidden = false;
+        renderDemandSummaryAndLists();
+
+        const targetSku = cachedModels.some((m) => m.sku === selectedDemandSku)
+          ? selectedDemandSku
+          : (cachedAlerts.urgentSkus[0]?.sku || cachedModels[0].sku);
+        await inspectDemandSku(targetSku);
+      } catch {
+        showStatus("Failed to load Demand & Seasonality telemetry.");
+      }
+    }
+
+    document.getElementById("tab-demand").addEventListener("click", () => {
+      loadDemandTab();
+    });
+    document.getElementById("btn-refresh-demand").addEventListener("click", () => {
+      loadDemandTab();
+    });
+    document.getElementById("btn-demand-goto-upload").addEventListener("click", () => {
+      selectTab(document.getElementById("tab-upload"), true);
+    });
+    document.getElementById("demand-sku-select").addEventListener("change", (e) => {
+      inspectDemandSku(e.target.value);
+    });
+    document.getElementById("sale-date-input").addEventListener("input", (e) => {
+      e.target.dataset.autoDate = "false";
+    });
+    document.getElementById("record-sale-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-record-sale");
+      const sku = document.getElementById("sale-sku-select").value;
+      const unitsSold = Number(document.getElementById("sale-units-input").value);
+      const saleDate = document.getElementById("sale-date-input").value;
+      const fb = document.getElementById("sale-feedback");
+
+      if (!sku || !Number.isFinite(unitsSold) || unitsSold <= 0) {
+        fb.textContent = "Enter a valid SKU and positive units sold.";
+        fb.hidden = false;
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/inventory/sale", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sku, unitsSold, saleDate }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          fb.textContent = data.error || "Failed to record sale.";
+          fb.hidden = false;
+          return;
+        }
+        selectedDemandSku = sku;
+        const m = data.adaptedModel;
+        fb.textContent =
+          "Recorded " + unitsSold + " units for " + sku + " on " + saleDate +
+          ". New stock: " + data.updatedItem.currentStockUnits +
+          (m ? " | Regime: " + m.currentRegime + " (avg " + Number(m.avgDailyDemand).toFixed(2) + "/day)." : ".");
+        fb.hidden = false;
+        await refreshShell();
+        await loadDemandTab();
+      } catch {
+        fb.textContent = "Network error while recording sale.";
+        fb.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Step 4A: Restock Ranking & Learned Decision Weights
+    let currentQuotes = [];
+    let selectedRestockSku = null;
+
+    function syncWeightSlidersUI(weights) {
+      const cRaw = Number(weights.costWeight ?? 0.34);
+      const sRaw = Number(weights.speedWeight ?? 0.33);
+      const rRaw = Number(weights.reliabilityWeight ?? 0.33);
+      const total = Math.max(0.0001, cRaw + sRaw + rRaw);
+      const cPct = Math.round((cRaw / total) * 100);
+      const sPct = Math.round((sRaw / total) * 100);
+      const rPct = Math.max(0, 100 - cPct - sPct);
+
+      document.getElementById("slider-cost").value = String(cPct);
+      document.getElementById("slider-speed").value = String(sPct);
+      document.getElementById("slider-rel").value = String(rPct);
+      updateWeightBarPreview();
+
+      const fbCount = weights.feedbackCount ?? 0;
+      document.getElementById("wt-feedback-meta").textContent =
+        fbCount + " approval/rejection feedback event(s) learned";
+    }
+
+    function updateWeightBarPreview() {
+      const c = Number(document.getElementById("slider-cost").value) || 0;
+      const s = Number(document.getElementById("slider-speed").value) || 0;
+      const r = Number(document.getElementById("slider-rel").value) || 0;
+      const total = Math.max(1, c + s + r);
+      const cPct = Math.round((c / total) * 100);
+      const sPct = Math.round((s / total) * 100);
+      const rPct = Math.max(0, 100 - cPct - sPct);
+
+      document.getElementById("slider-cost-val").textContent = cPct + "%";
+      document.getElementById("slider-speed-val").textContent = sPct + "%";
+      document.getElementById("slider-rel-val").textContent = rPct + "%";
+      document.getElementById("wt-bar-cost").style.flexBasis = cPct + "%";
+      document.getElementById("wt-bar-speed").style.flexBasis = sPct + "%";
+      document.getElementById("wt-bar-rel").style.flexBasis = rPct + "%";
+    }
+
+    function seedDefaultQuotesForSku(sku) {
+      const item = cachedItemsBySku.get(sku);
+      const model = cachedModels.find((m) => m.sku === sku);
+      const cost = Math.max(10, Math.round((item && item.unitCostINR) || 100));
+      const lead = Math.max(2, Math.round((model && model.leadTimeDays) || (item && item.leadTimeDays) || 4));
+      currentQuotes = [
+        { supplierId: "SUP-CHEAP", name: "BudgetMart Wholesale", unitCostINR: Math.round(cost * 0.88), leadTimeDays: lead + 5, reliabilityRating: 0.84 },
+        { supplierId: "SUP-BAL", name: "TrustedTraders India", unitCostINR: cost, leadTimeDays: lead + 1, reliabilityRating: 0.96 },
+        { supplierId: "SUP-FAST", name: "QuickSupply Express", unitCostINR: Math.round(cost * 1.12), leadTimeDays: 1, reliabilityRating: 0.95 },
+      ];
+      renderQuotesEditorTable();
+    }
+
+    function renderQuotesEditorTable() {
+      const tbody = document.getElementById("restock-quotes-body");
+      tbody.textContent = "";
+      currentQuotes.forEach((q, idx) => {
+        const tr = document.createElement("tr");
+
+        const tdId = document.createElement("td");
+        tdId.className = "is-code";
+        tdId.setAttribute("data-label", "Supplier ID");
+        tdId.textContent = q.supplierId;
+
+        const tdName = document.createElement("td");
+        tdName.setAttribute("data-label", "Supplier Name");
+        tdName.textContent = q.name || q.supplierId;
+
+        const tdCost = document.createElement("td");
+        tdCost.className = "is-num";
+        tdCost.setAttribute("data-label", "Unit Cost (INR)");
+        const inCost = document.createElement("input");
+        inCost.type = "number";
+        inCost.min = "1";
+        inCost.step = "1";
+        inCost.className = "quote-input";
+        inCost.setAttribute("aria-label", q.name + " Unit Cost INR");
+        inCost.value = String(q.unitCostINR);
+        inCost.addEventListener("change", () => {
+          currentQuotes[idx].unitCostINR = Math.max(1, Number(inCost.value) || 1);
+        });
+        tdCost.appendChild(inCost);
+
+        const tdLead = document.createElement("td");
+        tdLead.className = "is-num";
+        tdLead.setAttribute("data-label", "Lead Time (Days)");
+        const inLead = document.createElement("input");
+        inLead.type = "number";
+        inLead.min = "1";
+        inLead.step = "1";
+        inLead.className = "quote-input";
+        inLead.setAttribute("aria-label", q.name + " Lead Time Days");
+        inLead.value = String(q.leadTimeDays);
+        inLead.addEventListener("change", () => {
+          currentQuotes[idx].leadTimeDays = Math.max(1, Number(inLead.value) || 1);
+        });
+        tdLead.appendChild(inLead);
+
+        const tdRel = document.createElement("td");
+        tdRel.className = "is-num";
+        tdRel.setAttribute("data-label", "Reliability");
+        const inRel = document.createElement("input");
+        inRel.type = "number";
+        inRel.min = "0.1";
+        inRel.max = "1";
+        inRel.step = "0.01";
+        inRel.className = "quote-input";
+        inRel.setAttribute("aria-label", q.name + " Reliability");
+        inRel.value = Number(q.reliabilityRating).toFixed(2);
+        inRel.addEventListener("change", () => {
+          currentQuotes[idx].reliabilityRating = Math.min(1, Math.max(0.1, Number(inRel.value) || 0.8));
+        });
+        tdRel.appendChild(inRel);
+
+        tr.appendChild(tdId);
+        tr.appendChild(tdName);
+        tr.appendChild(tdCost);
+        tr.appendChild(tdLead);
+        tr.appendChild(tdRel);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function runRestockRanking() {
+      const sku = document.getElementById("restock-sku-select").value;
+      if (!sku) return;
+      selectedRestockSku = sku;
+      const btn = document.getElementById("btn-run-restock");
+      btn.disabled = true;
+      showStatus("Ranking Indian suppliers for " + sku + " & requesting Adaption AI briefing...");
+      try {
+        const res = await fetch("/api/restock/explain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sku, quotes: currentQuotes }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "Failed to rank suppliers.");
+          return;
+        }
+        renderRestockResult(data);
+        showStatus(
+          "Ranked " + (data.rankedSuppliers || []).length + " Indian suppliers for " + sku +
+          (data.usedAI ? " with Adaption AI Owner Briefing." : " (local deterministic briefing).")
+        );
+      } catch {
+        showStatus("Network error while ranking suppliers.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderRestockResult(rec) {
+      const band = document.getElementById("restock-result-band");
+      band.hidden = false;
+      const ord = rec.recommendedOrder || {};
+      document.getElementById("rk-top-supplier").textContent = ord.supplierName || "No Order Needed";
+      document.getElementById("rk-top-id").textContent = ord.supplierId || "Stock covers horizon";
+      document.getElementById("rk-units").textContent = String(ord.units ?? 0) + " units";
+      document.getElementById("rk-arrival").textContent =
+        ord.expectedArrivalDays ? "Expected arrival: " + ord.expectedArrivalDays + "d" : "Healthy coverage";
+      document.getElementById("rk-total-inr").textContent =
+        ord.estimatedCost !== null && ord.estimatedCost !== undefined ? formatINR(ord.estimatedCost) : formatINR(0);
+      document.getElementById("rk-boost-note").textContent = rec.speedBoostApplied
+        ? "Urgent Surge Speed Boost active"
+        : "Standard learned weights applied";
+
+      document.getElementById("rk-engine").textContent = rec.usedAI ? "Adaption AI Stack" : "Deterministic Math";
+      const wu = rec.weightsUsed || {};
+      document.getElementById("rk-weights-used").textContent =
+        "C " + Math.round((wu.costWeight || 0) * 100) + "% / S " +
+        Math.round((wu.speedWeight || 0) * 100) + "% / R " +
+        Math.round((wu.reliabilityWeight || 0) * 100) + "%";
+
+      document.getElementById("rk-briefing-text").textContent = rec.summary || "—";
+      document.getElementById("rk-confidence-reason").textContent = rec.confidenceReason
+        ? "Confidence check: " + rec.confidenceReason
+        : "";
+
+      const tbody = document.getElementById("restock-ranked-body");
+      tbody.textContent = "";
+      (rec.rankedSuppliers || []).forEach((s) => {
+        const tr = document.createElement("tr");
+        if (s.rank === 1) tr.className = "is-selected-row";
+
+        const tdRank = document.createElement("td");
+        tdRank.className = "is-code";
+        tdRank.setAttribute("data-label", "Rank");
+        tdRank.textContent = "#" + s.rank;
+
+        const tdSup = document.createElement("td");
+        tdSup.setAttribute("data-label", "Supplier");
+        tdSup.textContent = s.name + " (" + s.supplierId + ")";
+
+        const tdScore = document.createElement("td");
+        tdScore.className = "is-num";
+        tdScore.setAttribute("data-label", "Score");
+        tdScore.textContent = Number(s.score).toFixed(3);
+
+        const tdUnit = document.createElement("td");
+        tdUnit.className = "is-num";
+        tdUnit.setAttribute("data-label", "Unit INR");
+        tdUnit.textContent = formatINR(s.unitCostINR);
+
+        const tdTotal = document.createElement("td");
+        tdTotal.className = "is-num";
+        tdTotal.setAttribute("data-label", "Total INR");
+        tdTotal.textContent = formatINR(s.totalCostINR);
+
+        const tdLead = document.createElement("td");
+        tdLead.className = "is-num";
+        tdLead.setAttribute("data-label", "Lead (d)");
+        tdLead.textContent = s.leadTimeDays + "d";
+
+        const tdRel = document.createElement("td");
+        tdRel.className = "is-num";
+        tdRel.setAttribute("data-label", "Rel (%)");
+        tdRel.textContent = Math.round((s.reliabilityRating || 0) * 100) + "%";
+
+        const tdStr = document.createElement("td");
+        tdStr.setAttribute("data-label", "Top Strength");
+        const strTag = document.createElement("span");
+        strTag.className = "regime-tag";
+        strTag.textContent = String(s.topStrength || "").toUpperCase();
+        tdStr.appendChild(strTag);
+
+        const tdCov = document.createElement("td");
+        tdCov.setAttribute("data-label", "Coverage");
+        const covTag = document.createElement("span");
+        if (s.arrivesBeforeStockout === false) {
+          covTag.className = "regime-tag is-decaying";
+          covTag.textContent = "Stockout Risk";
+        } else if (s.arrivesBeforeStockout === true) {
+          covTag.className = "regime-tag";
+          covTag.textContent = "On Time";
+        } else {
+          covTag.className = "regime-tag is-dormant";
+          covTag.textContent = "N/A";
+        }
+        tdCov.appendChild(covTag);
+
+        const tdFb = document.createElement("td");
+        tdFb.setAttribute("data-label", "Owner Feedback");
+        const wrap = document.createElement("div");
+        wrap.className = "feedback-controls";
+
+        const btnApp = document.createElement("button");
+        btnApp.type = "button";
+        btnApp.className = "btn-ledger is-primary is-sm";
+        btnApp.textContent = "Approve";
+        btnApp.addEventListener("click", () => sendRestockFeedback("APPROVE", s.supplierId));
+
+        const btnRej = document.createElement("button");
+        btnRej.type = "button";
+        btnRej.className = "btn-ledger is-danger is-sm";
+        btnRej.textContent = "Reject";
+        btnRej.addEventListener("click", () => sendRestockFeedback("REJECT", s.supplierId));
+
+        wrap.appendChild(btnApp);
+        wrap.appendChild(btnRej);
+        tdFb.appendChild(wrap);
+
+        tr.appendChild(tdRank);
+        tr.appendChild(tdSup);
+        tr.appendChild(tdScore);
+        tr.appendChild(tdUnit);
+        tr.appendChild(tdTotal);
+        tr.appendChild(tdLead);
+        tr.appendChild(tdRel);
+        tr.appendChild(tdStr);
+        tr.appendChild(tdCov);
+        tr.appendChild(tdFb);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function sendRestockFeedback(action, supplierId) {
+      const sku = document.getElementById("restock-sku-select").value;
+      const preferredTrait = document.getElementById("reject-trait-select").value;
+      if (!sku) return;
+
+      showStatus("Saving " + action + " feedback for " + supplierId + " into SQLite weights...");
+      try {
+        const res = await fetch("/api/restock/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sku,
+            action,
+            chosenSupplierId: supplierId,
+            preferredTrait: action === "REJECT" ? preferredTrait : undefined,
+            quotes: currentQuotes,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "Feedback failed.");
+          return;
+        }
+        if (data.updatedWeights) {
+          syncWeightSlidersUI({ ...data.updatedWeights, feedbackCount: data.feedbackCount });
+        }
+        await _origRefreshShell();
+        await runRestockRanking();
+        showStatus(
+          "Learned from " + action + " on " + supplierId + " (total events: " + (data.feedbackCount ?? 0) + ")."
+        );
+      } catch {
+        showStatus("Network error while saving feedback.");
+      }
+    }
+
+    async function loadRestockTab() {
+      try {
+        const [weightsRes, modelsRes, itemsRes, alertsRes] = await Promise.all([
+          fetch("/api/weights"),
+          fetch("/api/adaptation/models"),
+          fetch("/api/inventory/items"),
+          fetch("/api/inventory/alerts"),
+        ]);
+        const weights = await weightsRes.json();
+        const modelsData = await modelsRes.json();
+        const itemsData = await itemsRes.json();
+        const alertsData = await alertsRes.json();
+
+        syncWeightSlidersUI(weights);
+        cachedModels = modelsData.models || [];
+        cachedAlerts = alertsData || { urgentSkus: [], healthySkus: [], dormantSkus: [] };
+        cachedItemsBySku = new Map((itemsData.items || []).map((it) => [it.sku, it]));
+
+        const emptyEl = document.getElementById("restock-empty");
+        const contentEl = document.getElementById("restock-content");
+        if (cachedModels.length === 0) {
+          emptyEl.hidden = false;
+          contentEl.hidden = true;
+          return;
+        }
+        emptyEl.hidden = true;
+        contentEl.hidden = false;
+
+        const sel = document.getElementById("restock-sku-select");
+        const prev = selectedRestockSku || sel.value;
+        sel.textContent = "";
+        const urgentSet = new Set((cachedAlerts.urgentSkus || []).map((u) => u.sku));
+        const sorted = [...cachedModels].sort((a, b) => Number(urgentSet.has(b.sku)) - Number(urgentSet.has(a.sku)));
+        sorted.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.sku;
+          opt.textContent = (urgentSet.has(m.sku) ? "[URGENT] " : "") + m.sku + " — " + m.name;
+          sel.appendChild(opt);
+        });
+
+        const nextSku = sorted.some((m) => m.sku === prev) ? prev : sorted[0].sku;
+        sel.value = nextSku;
+        selectedRestockSku = nextSku;
+        if (currentQuotes.length === 0 || prev !== nextSku) {
+          seedDefaultQuotesForSku(nextSku);
+        }
+      } catch {
+        showStatus("Failed to load Restock & Weights workspace.");
+      }
+    }
+
+    async function openRestockForSku(sku) {
+      selectedRestockSku = sku;
+      selectTab(document.getElementById("tab-restock"), true);
+      await loadRestockTab();
+      const sel = document.getElementById("restock-sku-select");
+      if (Array.from(sel.options).some((o) => o.value === sku)) {
+        sel.value = sku;
+      }
+      seedDefaultQuotesForSku(sel.value);
+      await runRestockRanking();
+    }
+
+    ["slider-cost", "slider-speed", "slider-rel"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateWeightBarPreview);
+    });
+
+    async function saveWeightsPayload(c, s, r, label) {
+      const total = Math.max(0.0001, c + s + r);
+      const res = await fetch("/api/weights/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          costWeight: c / total,
+          speedWeight: s / total,
+          reliabilityWeight: r / total,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        syncWeightSlidersUI(data);
+        document.getElementById("wt-save-msg").textContent = label;
+        await _origRefreshShell();
+        if (!document.getElementById("restock-result-band").hidden) {
+          await runRestockRanking();
+        }
+      }
+    }
+
+    document.getElementById("btn-save-weights").addEventListener("click", async () => {
+      const c = Number(document.getElementById("slider-cost").value) || 0;
+      const s = Number(document.getElementById("slider-speed").value) || 0;
+      const r = Number(document.getElementById("slider-rel").value) || 0;
+      await saveWeightsPayload(c, s, r, "Saved normalized weights to SQLite.");
+    });
+
+    document.getElementById("btn-reset-weights").addEventListener("click", async () => {
+      await saveWeightsPayload(34, 33, 33, "Reset to balanced 34% / 33% / 33%.");
+    });
+
+    document.getElementById("btn-refresh-restock").addEventListener("click", loadRestockTab);
+    document.getElementById("btn-restock-goto-upload").addEventListener("click", () => {
+      selectTab(document.getElementById("tab-upload"), true);
+    });
+    document.getElementById("restock-sku-select").addEventListener("change", (e) => {
+      selectedRestockSku = e.target.value;
+      seedDefaultQuotesForSku(selectedRestockSku);
+      document.getElementById("restock-result-band").hidden = true;
+    });
+    document.getElementById("btn-seed-quotes").addEventListener("click", () => {
+      seedDefaultQuotesForSku(document.getElementById("restock-sku-select").value);
+    });
+    document.getElementById("btn-run-restock").addEventListener("click", runRestockRanking);
+
+    // Step 4B: Owner's Second Brain (/api/brain/ask & /api/brain/habits)
+    async function loadBrainHabits() {
+      const list = document.getElementById("brain-habits-list");
+      const empty = document.getElementById("brain-habits-empty");
+      try {
+        const res = await fetch("/api/brain/habits");
+        const data = await res.json();
+        const habits = data.habits || [];
+        list.textContent = "";
+        if (habits.length === 0) {
+          empty.hidden = false;
+          return;
+        }
+        empty.hidden = true;
+        habits.forEach((note, idx) => {
+          const li = document.createElement("li");
+          const txt = document.createElement("span");
+          txt.textContent = note;
+          const idxTag = document.createElement("span");
+          idxTag.className = "mapping-key";
+          idxTag.textContent = "#" + (idx + 1);
+          li.appendChild(txt);
+          li.appendChild(idxTag);
+          list.appendChild(li);
+        });
+      } catch {
+        // Leave empty fallback intact
+      }
+    }
+
+    function appendBrainEntry(queryText, resData) {
+      document.getElementById("brain-empty").hidden = true;
+      const container = document.getElementById("brain-history-list");
+
+      const entry = document.createElement("article");
+      entry.className = "brain-entry";
+
+      const qEl = document.createElement("p");
+      qEl.className = "brain-q";
+      qEl.textContent = "Q: " + queryText;
+
+      const meta = document.createElement("div");
+      meta.className = "brain-meta";
+
+      const intentTag = document.createElement("span");
+      intentTag.className = "regime-tag";
+      intentTag.textContent = resData.intent || "ANSWER";
+
+      const engTag = document.createElement("span");
+      engTag.textContent = resData.usedAI ? "Engine: Adaption AI Stack" : "Engine: Keyword Fallback";
+
+      const urgTag = document.createElement("span");
+      urgTag.textContent = "Urgency: " + (resData.urgencyOverride || "NONE") + " | Horizon: " + (resData.horizonDays || 7) + "d";
+
+      meta.appendChild(intentTag);
+      meta.appendChild(engTag);
+      meta.appendChild(urgTag);
+
+      const aEl = document.createElement("p");
+      aEl.className = "brain-a";
+      aEl.textContent = resData.answer || "—";
+
+      entry.appendChild(qEl);
+      entry.appendChild(meta);
+      entry.appendChild(aEl);
+
+      // Optional compact structured breakdown if urgentSkus, recommendation, or targetModel/storeSummary exists
+      if (resData.data && Array.isArray(resData.data.urgentSkus) && resData.data.urgentSkus.length > 0) {
+        const sub = document.createElement("div");
+        sub.className = "field-hint";
+        sub.style.marginBlockStart = "0.5rem";
+        sub.textContent = "SQLite items flagged: " + resData.data.urgentSkus
+          .map((u) => u.sku + " (" + u.daysUntilDepletion + "d left, order " + u.recommendedOrderUnits + ")")
+          .join(" | ");
+        entry.appendChild(sub);
+      } else if (resData.data && resData.data.recommendation && resData.data.recommendation.recommendedOrder) {
+        const ro = resData.data.recommendation.recommendedOrder;
+        const sub = document.createElement("div");
+        sub.className = "field-hint";
+        sub.style.marginBlockStart = "0.5rem";
+        sub.textContent =
+          "Top supplier math: " + (ro.supplierName || ro.supplierId) +
+          " | " + ro.units + " units | " + formatINR(ro.estimatedCost || 0) +
+          " | Arrives in " + (ro.expectedArrivalDays ?? "—") + "d";
+        entry.appendChild(sub);
+      } else if (resData.data && resData.data.targetModel) {
+        const tm = resData.data.targetModel;
+        const sub = document.createElement("div");
+        sub.className = "field-hint";
+        sub.style.marginBlockStart = "0.5rem";
+        sub.textContent =
+          "SQLite Telemetry (" + tm.sku + "): Stock " + tm.currentStockUnits +
+          " | Avg " + tm.avgDailyDemand + "/d | Regime " + tm.currentRegime;
+        entry.appendChild(sub);
+      } else if (resData.data && resData.data.storeSummary && resData.data.storeSummary.topByDailyRevenueSku) {
+        const ss = resData.data.storeSummary;
+        const sub = document.createElement("div");
+        sub.className = "field-hint";
+        sub.style.marginBlockStart = "0.5rem";
+        sub.textContent =
+          "SQLite Store Snapshot: Daily Rev " + formatINR(ss.totalDailyRevenueINR || 0) +
+          " | Top Revenue SKU: " + ss.topByDailyRevenueSku;
+        entry.appendChild(sub);
+      }
+
+      container.prepend(entry);
+    }
+
+    document.querySelectorAll("[data-brain-prompt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const txt = btn.getAttribute("data-brain-prompt");
+        if (txt) {
+          document.getElementById("brain-query-input").value = txt;
+          document.getElementById("brain-query-input").focus();
+        }
+      });
+    });
+
+    document.getElementById("brain-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = document.getElementById("brain-query-input").value.trim();
+      const extraHabit = document.getElementById("brain-extra-habit").value.trim();
+      if (!query) return;
+
+      const btn = document.getElementById("btn-ask-brain");
+      const errBanner = document.getElementById("brain-error-banner");
+      const errText = document.getElementById("brain-error-text");
+      errBanner.hidden = true;
+      btn.disabled = true;
+      showStatus("Consulting Owner's Second Brain (Adaption AI Stack + verified SQLite store math)...");
+      try {
+        const res = await fetch("/api/brain/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query,
+            ownerHabits: extraHabit || undefined,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = data.error || "Second Brain query failed.";
+          errText.textContent = msg;
+          errBanner.hidden = false;
+          showStatus(msg);
+          return;
+        }
+        appendBrainEntry(query, data);
+        await loadBrainHabits();
+        showStatus("Second Brain answered (" + data.intent + viaSafeText(data.usedAI) + ").");
+      } catch {
+        const msg = "Network error while querying Second Brain.";
+        errText.textContent = msg;
+        errBanner.hidden = false;
+        showStatus(msg);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function viaSafeText(usedAI) {
+      return usedAI ? " via Adaption AI" : " via offline fallback";
+    }
+
+    document.getElementById("btn-refresh-habits").addEventListener("click", loadBrainHabits);
+    document.getElementById("btn-clear-brain").addEventListener("click", () => {
+      document.getElementById("brain-history-list").textContent = "";
+      document.getElementById("brain-empty").hidden = false;
+    });
+
+    const _origRefreshShell = refreshShell;
+    refreshShell = async function () {
+      await _origRefreshShell();
+      await loadDemandTab();
+      await loadRestockTab();
+      await loadBrainHabits();
+    };
+
+    refreshShell();
+  </script>
+</body>
+</html>

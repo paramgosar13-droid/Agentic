@@ -1,6 +1,10 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { AppDatabase, DEFAULT_DB_PATH } from "../db/database.js";
 import { adaptDataset, type AdaptationModel } from "../engines/adaptationengine.js";
+import { adaptionClient } from "../engines/adaption-client.js";
 import {
   DatasetIngestorEngine,
   IngestorError,
@@ -65,12 +69,64 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
     next(err);
   });
 
+  app.get("/", (_req, res) => {
+    const moduleDir = dirname(fileURLToPath(import.meta.url));
+    const candidates = [
+      resolve(process.cwd(), "src/server/ui.html"),
+      resolve(moduleDir, "ui.html"),
+    ];
+    const uiPath = candidates.find((p) => existsSync(p));
+    if (!uiPath) {
+      res.status(404).send("ui.html not found");
+      return;
+    }
+    res.type("html").send(readFileSync(uiPath, "utf8"));
+  });
+
+  app.get("/api/samples/:name", (req, res) => {
+    const sampleMap: Record<string, { file: string; label: string; businessName: string }> = {
+      a: {
+        file: "samples/dataset_a_cafe_retail_45d.csv",
+        label: "Dataset A — 45d Cafe & Retail",
+        businessName: "Malabar Roast & Chai",
+      },
+      b: {
+        file: "samples/dataset_b_messy_hinglish.csv",
+        label: "Dataset B — Messy Hinglish Export",
+        businessName: "Sharma Kirana & Traders",
+      },
+      c: {
+        file: "samples/dataset_c_sparse_missing_cols.csv",
+        label: "Dataset C — Sparse 4-Column Sheet",
+        businessName: "Express Corner Cafe",
+      },
+    };
+    const key = String(req.params.name ?? "").toLowerCase();
+    const spec = sampleMap[key];
+    if (!spec) {
+      res.status(404).json({ error: "Unknown sample name. Use a, b, or c." });
+      return;
+    }
+    const fullPath = resolve(process.cwd(), spec.file);
+    if (!existsSync(fullPath)) {
+      res.status(404).json({ error: `Sample file missing: ${spec.file}` });
+      return;
+    }
+    res.json({
+      name: key,
+      label: spec.label,
+      businessName: spec.businessName,
+      csvText: readFileSync(fullPath, "utf8"),
+    });
+  });
+
   app.get("/api/health", (_req, res) => {
     res.json({
       status: "ok",
       currency: "INR",
       businessName: db.getBusinessName(),
       skuCount: db.listInventoryItems().length,
+      aiConfigured: adaptionClient.isConfigured(),
       timestamp: new Date().toISOString(),
     });
   });
@@ -280,6 +336,9 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
     db: db.raw,
     getModels: () => db.getAdaptationModels(),
     getItemCostINR: (sku) => db.getInventoryItem(sku)?.unitCostINR ?? null,
+    getItems: () => db.listInventoryItems(),
+    getSalesHistory: (sku) => db.getSalesHistory(sku),
+    getBusinessName: () => db.getBusinessName(),
   });
 
   return { app, db, ingestor };

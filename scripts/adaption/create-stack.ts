@@ -1,5 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import net from "node:net";
 import { resolve } from "node:path";
+
+net.setDefaultAutoSelectFamily(false);
 
 const ENV_PATH = resolve(process.cwd(), ".env");
 

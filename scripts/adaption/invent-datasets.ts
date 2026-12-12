@@ -1,5 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import net from "node:net";
 import { resolve } from "node:path";
+
+net.setDefaultAutoSelectFamily(false);
 
 function loadDotEnv(): void {
   const envPath = resolve(process.cwd(), ".env");

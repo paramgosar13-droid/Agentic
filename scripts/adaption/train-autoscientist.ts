@@ -1,6 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import net from "node:net";
 import { resolve } from "node:path";
+
+net.setDefaultAutoSelectFamily(false);
 
 function loadDotEnv(): void {
   const envPath = resolve(process.cwd(), ".env");
@@ -44,18 +47,35 @@ function saveState(state: AutoScientistState): void {
 }
 
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${API_KEY}`,
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`${init?.method ?? "GET"} ${path} failed (${res.status}): ${await res.text()}`);
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(`${BASE_URL}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${API_KEY}`,
+          "Content-Type": "application/json",
+          ...(init?.headers ?? {}),
+        },
+      });
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
+      continue;
+    }
+    if (!res.ok) {
+      const body = await res.text();
+      if (res.status >= 500 && attempt === 0) {
+        lastErr = new Error(`${init?.method ?? "GET"} ${path} failed (${res.status}): ${body}`);
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      throw new Error(`${init?.method ?? "GET"} ${path} failed (${res.status}): ${body}`);
+    }
+    return (await res.json()) as T;
   }
-  return (await res.json()) as T;
+  throw lastErr;
 }
 
 async function uploadTrainDataset(): Promise<string> {

@@ -1,6 +1,11 @@
+import type { InventoryItemRecord, SalesHistoryRecord } from "../db/database.js";
 import { getStoredWeights, type SqlDb } from "../db/weights-repo.js";
 import { buildAlerts, type AdaptationModel } from "../engines/adaptationengine.js";
-import { adaptionClient, type RestockConclusion } from "../engines/adaption-client.js";
+import {
+  adaptionClient,
+  type GroundedOwnerSnapshot,
+  type RestockConclusion,
+} from "../engines/adaption-client.js";
 import {
   buildRecommendation,
   type DecisionWeights,
@@ -18,6 +23,15 @@ export interface BrainRoutesDeps {
   db: SqlDb;
   getModels: () => AdaptationModel[];
   getItemCostINR: (sku: string) => number | null;
+  getItems?: () => InventoryItemRecord[];
+  getSalesHistory?: (sku?: string) => SalesHistoryRecord[];
+  getBusinessName?: () => string | null;
+}
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
 }
 
 function initHabitsTable(db: SqlDb): void {
@@ -81,26 +95,185 @@ export function buildDefaultIndianQuotes(baseCostINR: number, baseLeadDays: numb
   ];
 }
 
-function offlineFallbackParse(query: string) {
-  const q = query.toLowerCase();
-  const urgencyOverride = /fast|urgent|jaldi|speed|rush|today|sunday|kal/i.test(q)
-    ? ("SPEED_FIRST" as const)
-    : /cheap|low cost|sasta|kam/i.test(q)
-      ? ("COST_FIRST" as const)
-      : ("NONE" as const);
-  const intent = /remember|prefer|always|habit/i.test(q)
-    ? ("PREFERENCE_UPDATE" as const)
-    : /why|explain|kyun|surge|decay|pattern|trend/i.test(q)
-      ? ("DEMAND_EXPLANATION" as const)
-      : /order|restock|supplier|buy|khareed/i.test(q)
-        ? ("RESTOCK_RECOMMENDATION" as const)
-        : ("STOCKOUT_CHECK" as const);
+function buildStoreSnapshot(deps: BrainRoutesDeps): {
+  snapshot: GroundedOwnerSnapshot;
+  models: AdaptationModel[];
+  alerts: ReturnType<typeof buildAlerts>;
+  weights: ReturnType<typeof getStoredWeights>;
+} {
+  const models = deps.getModels();
+  const items = deps.getItems?.() ?? [];
+  const sales = deps.getSalesHistory?.() ?? [];
+  const alerts = buildAlerts(models);
+  const weights = getStoredWeights(deps.db);
+  const savedHabits = listHabits(deps.db, 10);
+  const businessName = deps.getBusinessName?.() ?? null;
+
+  const itemBySku = new Map(items.map((it) => [it.sku, it]));
+  const totalSoldBySku = new Map<string, number>();
+  for (const s of sales) {
+    totalSoldBySku.set(s.sku, (totalSoldBySku.get(s.sku) ?? 0) + (Number(s.unitsSold) || 0));
+  }
+
+  let totalStockValueCostINR = 0;
+  let totalStockValueRetailINR = 0;
+  let totalDailyRevenueINR = 0;
+  let totalDailyProfitINR = 0;
+
+  const urgentSet = new Set(alerts.urgentSkus.map((u) => u.sku));
+
+  const enrichedSkus = models.map((m) => {
+    const item = itemBySku.get(m.sku);
+    const unitCostINR = item?.unitCostINR ?? deps.getItemCostINR(m.sku) ?? 100;
+    const sellingPriceINR = item?.sellingPriceINR ?? Math.round(unitCostINR / 0.7);
+    const marginPerUnitINR = round2(sellingPriceINR - unitCostINR);
+    const marginPercent = sellingPriceINR > 0 ? round2((marginPerUnitINR / sellingPriceINR) * 100) : 0;
+
+    const avgDailyDemand = round2(m.avgDailyDemand);
+    const dailyRevenueINR = round2(avgDailyDemand * sellingPriceINR);
+    const dailyProfitINR = round2(avgDailyDemand * marginPerUnitINR);
+
+    const totalHistoricalUnitsSold = round2(totalSoldBySku.get(m.sku) ?? 0);
+    const totalHistoricalRevenueINR = round2(totalHistoricalUnitsSold * sellingPriceINR);
+
+    totalStockValueCostINR += m.currentStockUnits * unitCostINR;
+    totalStockValueRetailINR += m.currentStockUnits * sellingPriceINR;
+    totalDailyRevenueINR += dailyRevenueINR;
+    totalDailyProfitINR += dailyProfitINR;
+
+    let peakWeekday: string | null = null;
+    let slowestWeekday: string | null = null;
+    if (m.seasonalityActive && m.seasonality.length === 7) {
+      let maxIdx = 0;
+      let minIdx = 0;
+      for (let i = 1; i < 7; i++) {
+        if ((m.seasonality[i] ?? 1) > (m.seasonality[maxIdx] ?? 1)) maxIdx = i;
+        if ((m.seasonality[i] ?? 1) < (m.seasonality[minIdx] ?? 1)) minIdx = i;
+      }
+      peakWeekday = `${WEEKDAY_NAMES[maxIdx]} (${Number(m.seasonality[maxIdx] ?? 1).toFixed(2)}x)`;
+      slowestWeekday = `${WEEKDAY_NAMES[minIdx]} (${Number(m.seasonality[minIdx] ?? 1).toFixed(2)}x)`;
+    }
+
+    let restockOptions: GroundedOwnerSnapshot["skus"][number]["restockOptions"] = null;
+    if (m.recommendedOrderUnits > 0) {
+      const quotes = buildDefaultIndianQuotes(unitCostINR, m.leadTimeDays);
+      const rec = buildRecommendation(m, quotes, weights);
+      const cheap = rec.rankedSuppliers.find((s) => s.supplierId === "SUP-CHEAP") ?? rec.rankedSuppliers[0]!;
+      const fast = rec.rankedSuppliers.find((s) => s.supplierId === "SUP-FAST") ?? rec.rankedSuppliers[0]!;
+      restockOptions = {
+        recommendedSupplier: rec.recommendedOrder.supplierName,
+        estimatedTotalINR: rec.recommendedOrder.estimatedCost,
+        fastestSupplier: `${fast.name} (${fast.supplierId}, ${fast.leadTimeDays}d)`,
+        fastestTotalINR: round2(fast.totalCostINR),
+        cheapestSupplier: `${cheap.name} (${cheap.supplierId}, ${cheap.leadTimeDays}d)`,
+        cheapestTotalINR: round2(cheap.totalCostINR),
+      };
+    }
+
+    return {
+      sku: m.sku,
+      name: m.name,
+      supplierId: m.supplierId,
+      currentStockUnits: m.currentStockUnits,
+      unitCostINR: round2(unitCostINR),
+      sellingPriceINR: round2(sellingPriceINR),
+      marginPerUnitINR,
+      marginPercent,
+      avgDailyDemand,
+      dailyRevenueINR,
+      dailyProfitINR,
+      totalHistoricalUnitsSold,
+      totalHistoricalRevenueINR,
+      currentRegime: m.currentRegime,
+      zScore: m.zScore,
+      daysUntilDepletion: m.daysUntilDepletion,
+      leadTimeDays: m.leadTimeDays,
+      safetyBufferDays: m.safetyBufferDays,
+      recommendedOrderUnits: m.recommendedOrderUnits,
+      accuracyPercent: m.accuracyPercent,
+      peakWeekday,
+      slowestWeekday,
+      restockOptions,
+    };
+  });
+
+  const pickTopLabel = <T,>(arr: T[], scoreFn: (x: T) => number, labelFn: (x: T) => string): string | null => {
+    if (arr.length === 0) return null;
+    let best = arr[0]!;
+    let bestScore = scoreFn(best);
+    for (let i = 1; i < arr.length; i++) {
+      const sc = scoreFn(arr[i]!);
+      if (sc > bestScore) {
+        best = arr[i]!;
+        bestScore = sc;
+      }
+    }
+    return bestScore > 0 ? labelFn(best) : null;
+  };
+
+  const withDepletion = enrichedSkus.filter((s) => s.daysUntilDepletion !== null);
+  withDepletion.sort((a, b) => (a.daysUntilDepletion ?? Infinity) - (b.daysUntilDepletion ?? Infinity));
+  const fastestDepletingSku = withDepletion[0]
+    ? `${withDepletion[0].sku} (${withDepletion[0].name}, ${withDepletion[0].daysUntilDepletion}d left)`
+    : null;
+
+  const sortedForContext = [...enrichedSkus]
+    .sort((a, b) => {
+      const urgDiff = Number(urgentSet.has(b.sku)) - Number(urgentSet.has(a.sku));
+      return urgDiff !== 0 ? urgDiff : b.dailyRevenueINR - a.dailyRevenueINR;
+    })
+    .slice(0, 40);
+
   return {
-    intent,
-    targetSkuOrName: null,
-    horizonDays: 7,
-    urgencyOverride,
-    rememberedHabitNote: intent === "PREFERENCE_UPDATE" ? query.trim() : null,
+    snapshot: {
+      businessName,
+      asOfDate: models[0]?.asOfDate ?? null,
+      storeSummary: {
+        totalSkus: enrichedSkus.length,
+        urgentCount: alerts.urgentSkus.length,
+        totalStockValueCostINR: round2(totalStockValueCostINR),
+        totalStockValueRetailINR: round2(totalStockValueRetailINR),
+        totalDailyRevenueINR: round2(totalDailyRevenueINR),
+        totalDailyProfitINR: round2(totalDailyProfitINR),
+        topByDailyRevenueSku: pickTopLabel(
+          enrichedSkus,
+          (s) => s.dailyRevenueINR,
+          (s) => `${s.sku} (${s.name}, ₹${s.dailyRevenueINR}/day)`
+        ),
+        topByUnitsPerDaySku: pickTopLabel(
+          enrichedSkus,
+          (s) => s.avgDailyDemand,
+          (s) => `${s.sku} (${s.name}, ${s.avgDailyDemand} units/day)`
+        ),
+        topByDailyProfitSku: pickTopLabel(
+          enrichedSkus,
+          (s) => s.dailyProfitINR,
+          (s) => `${s.sku} (${s.name}, ₹${s.dailyProfitINR}/day profit)`
+        ),
+        topByMarginPercentSku: pickTopLabel(
+          enrichedSkus,
+          (s) => s.marginPercent,
+          (s) => `${s.sku} (${s.name}, ${s.marginPercent}% margin / ₹${s.marginPerUnitINR})`
+        ),
+        topByHistoricalRevenueSku: pickTopLabel(
+          enrichedSkus,
+          (s) => s.totalHistoricalRevenueINR,
+          (s) => `${s.sku} (${s.name}, ₹${s.totalHistoricalRevenueINR} over ${s.totalHistoricalUnitsSold} units)`
+        ),
+        fastestDepletingSku,
+      },
+      decisionWeights: {
+        costWeight: weights.costWeight,
+        speedWeight: weights.speedWeight,
+        reliabilityWeight: weights.reliabilityWeight,
+        feedbackCount: weights.feedbackCount,
+      },
+      savedHabits,
+      skus: sortedForContext,
+    },
+    models,
+    alerts,
+    weights,
   };
 }
 
@@ -173,75 +346,59 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
       return res.status(400).json({ error: "Body must include non-empty { query: string }" });
     }
 
-    const { query, ownerHabits } = parsedReq.data;
-    const savedHabits = listHabits(deps.db, 5);
-    const habitContext = [ownerHabits, ...savedHabits].filter(Boolean).join("; ") || undefined;
-
-    const aiParsed = await adaptionClient.parseOwnerQuery(query, habitContext);
-    const usedAI = aiParsed !== null;
-    const parsed = aiParsed ?? offlineFallbackParse(query);
-
-    if (parsed.rememberedHabitNote) {
-      saveHabit(deps.db, parsed.rememberedHabitNote);
+    if (!adaptionClient.isConfigured()) {
+      return res.status(503).json({
+        error: "ADAPTION_API_KEY is missing. Accuracy-first mode does not allow offline keyword fallbacks.",
+      });
     }
 
-    const models = deps.getModels();
-    const alerts = buildAlerts(models);
-    const targetModel = findMatchingModel(models, parsed.targetSkuOrName, query);
+    const { query, ownerHabits } = parsedReq.data;
+    const { snapshot, models, alerts, weights } = buildStoreSnapshot(deps);
 
-    let answer = "";
-    let data: unknown = null;
+    const aiParsed = await adaptionClient.answerOwnerQuery(query, snapshot, ownerHabits);
+    if (!aiParsed || !aiParsed.answer) {
+      return res.status(502).json({
+        error: "Adaption AI did not return a verified answer. Please retry (no silent fallback used).",
+      });
+    }
 
-    if (parsed.intent === "PREFERENCE_UPDATE") {
-      const savedNote = parsed.rememberedHabitNote ?? query.trim();
-      answer = `Saved to your business memory: "${savedNote}".`;
+    if (aiParsed.rememberedHabitNote) {
+      saveHabit(deps.db, aiParsed.rememberedHabitNote);
+    }
+
+    const targetModel = findMatchingModel(models, aiParsed.targetSkuOrName, query);
+    let data: unknown = { storeSummary: snapshot.storeSummary };
+
+    if (aiParsed.intent === "PREFERENCE_UPDATE") {
       data = { habits: listHabits(deps.db) };
-    } else if (parsed.intent === "DEMAND_EXPLANATION") {
-      const m = targetModel ?? models.find((x) => x.currentRegime === "SURGING") ?? models[0] ?? null;
-      if (!m) {
-        answer = "No inventory data loaded yet. Upload a CSV or JSON file first.";
-      } else {
-        const acc =
-          m.accuracyPercent !== null ? `${m.accuracyPercent}% walk-forward accuracy` : "short history (<14d)";
-        const zPart = m.zScore !== null ? ` (Z-score ${m.zScore})` : "";
-        const depletePart =
-          m.daysUntilDepletion !== null ? ` Stock lasts ~${m.daysUntilDepletion} days.` : "";
-        answer = `${m.name} (${m.sku}) is ${m.currentRegime}${zPart} with avg demand ${m.avgDailyDemand}/day (${acc}). Current stock: ${m.currentStockUnits} units.${depletePart}`;
-        data = m;
-      }
-    } else if (parsed.intent === "RESTOCK_RECOMMENDATION") {
+    } else if (aiParsed.intent === "RESTOCK_RECOMMENDATION") {
       const m =
         targetModel ??
         (alerts.urgentSkus[0] ? models.find((x) => x.sku === alerts.urgentSkus[0]!.sku) : models[0]) ??
         null;
-      if (!m) {
-        answer = "No inventory items found to recommend a restock.";
-      } else {
-        const weights = applyUrgencyWeights(getStoredWeights(deps.db), parsed.urgencyOverride);
+      if (m) {
+        const appliedWeights = applyUrgencyWeights(weights, aiParsed.urgencyOverride);
         const baseCost = deps.getItemCostINR(m.sku) ?? 100;
-        const rec = buildRecommendation(m, buildDefaultIndianQuotes(baseCost, m.leadTimeDays), weights);
-        const aiBrief = await enrichWithAIBriefing(m, rec);
-        answer = aiBrief?.ownerBriefing ?? rec.summary;
-        data = { recommendation: rec, aiBriefing: aiBrief };
+        const rec = buildRecommendation(m, buildDefaultIndianQuotes(baseCost, m.leadTimeDays), appliedWeights);
+        data = { recommendation: rec, storeSummary: snapshot.storeSummary };
       }
-    } else {
-      // STOCKOUT_CHECK across both urgent and healthy SKUs within horizonDays
+    } else if (aiParsed.intent === "STOCKOUT_CHECK") {
       const allActive = [...alerts.urgentSkus, ...alerts.healthySkus]
-        .filter((u) => u.daysUntilDepletion !== null && u.daysUntilDepletion <= parsed.horizonDays)
+        .filter((u) => u.daysUntilDepletion !== null && u.daysUntilDepletion <= aiParsed.horizonDays)
         .sort((a, b) => (a.daysUntilDepletion ?? Infinity) - (b.daysUntilDepletion ?? Infinity));
-      const list = allActive.length > 0 ? allActive : alerts.urgentSkus;
-      answer =
-        list.length === 0
-          ? `All items look healthy over the next ${parsed.horizonDays} days.`
-          : `${list.length} item(s) need attention within ${parsed.horizonDays} days: ` +
-            list.map((u) => `${u.name} (${u.daysUntilDepletion}d left, order ${u.recommendedOrderUnits} units)`).join("; ");
-      data = { urgentSkus: list };
+      data = { urgentSkus: allActive.length > 0 ? allActive : alerts.urgentSkus, storeSummary: snapshot.storeSummary };
+    } else if (targetModel) {
+      data = { targetModel, storeSummary: snapshot.storeSummary };
     }
 
     res.json({
-      ...parsed,
-      usedAI,
-      answer,
+      intent: aiParsed.intent,
+      targetSkuOrName: aiParsed.targetSkuOrName,
+      horizonDays: aiParsed.horizonDays,
+      urgencyOverride: aiParsed.urgencyOverride,
+      rememberedHabitNote: aiParsed.rememberedHabitNote,
+      usedAI: true,
+      answer: aiParsed.answer,
       data,
     });
   });
