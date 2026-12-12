@@ -1,19 +1,17 @@
-# Vyapar Ledger — Smart Autonomous Inventory & Owner's Second Brain (INR)
+# Vyapar Ledger: Smart Autonomous Inventory & Owner's Second Brain
 
-An INR-only (`₹`) autonomous inventory management and decision-learning workspace for Indian retail and wholesale businesses, powered by **deterministic local SQLite adaptation (`<5 ms`)** and **Adaption AI** (Invent dataset generation, AutoScientist fine-tuning, and Adaption Stack inference with `agentic_memory`).
+An autonomous inventory management and decision-learning workspace for Indian retail and wholesale businesses, powered by **deterministic local SQLite adaptation** and **Adaption AI** (Dataset generation, AutoScientist fine-tuning, and Adaption Stack inference with agentic memory).
 
----
 
 ## Core Architecture
 
-1. **Messy CSV / JSON Ingestion & AI Column Mapping ([`dataset-ingestor.ts`](src/engines/dataset-ingestor.ts), [`canonical.ts`](src/types/canonical.ts))**
-   - Normalizes heterogeneous store exports into a strict **10-field INR canonical schema** (`sku`, `name`, `saleDate`, `unitsSold`, `currentStockUnits`, `unitCostINR`, `sellingPriceINR`, `leadTimeDays`, `safetyBufferDays`, `supplierId`).
-   - Uses a two-stage funnel: instant dictionary matching for standard English POS columns, falling back to Adaption AI (`stack/smart-inventory-brain`) for unseen or Hinglish headers (e.g., `Maal_Ka_Naam`, `Khareed_Bhav`, `Vyapari_ID`), plus user override dropdowns before SQLite import.
-   - Rejects `$` / `USD` values strictly and strips `₹`, `INR`, `Rs.` formatting cleanly.
+1. **CSV/JSON Ingestion & AI Dataset Making ([`dataset-ingestor.ts`](src/engines/dataset-ingestor.ts), [`canonical.ts`](src/types/canonical.ts))**
+   - Normalizes heterogeneous store exports into a strict **10-column table** (`sku`, `name`, `saleDate`, `unitsSold`, `currentStockUnits`, `unitCostINR`, `sellingPriceINR`, `leadTimeDays`, `safetyBufferDays`, `supplierId`).
+   - Uses a two-stage filter: instant dictionary matching for standard English columns, falling back to Adaption AI (`stack/smart-inventory-brain`) for unseen or Hinglish headers plus user override dropdowns before SQLite import.
 
 2. **Demand Regimes, Weekday Seasonality & Walk-Forward Calibration ([`adaptationengine.ts`](src/engines/adaptationengine.ts), [`database.ts`](src/db/database.ts))**
-   - **Z-Score Regime Detection:** Classifies every SKU as `SURGING`, `DECAYING`, `STABLE`, `VOLATILE`, or `DORMANT`.
-   - **7-Day UTC Seasonality (`[Sun..Sat]`):** Shrinkage-regularized (`>= 14` days history gate, normalized mean `1.000`).
+   - **Regime Detection using Z-score:** Classifies every SKU (item ID) as `SURGING`, `DECAYING`, `STABLE`, `VOLATILE`, or `DORMANT`.
+   - **Week-wise Seasonality based on UTC:** Shrinkage-regularized (`>= 14` days history gate, normalized mean `1.000`).
    - **Walk-Forward EMA & Safety Stock:** Fits `learnedAlpha`, `biasCorrection`, `mape`, `accuracyPercent`, `daysUntilDepletion`, and urgent stockout queues (`stockoutBeforeArrival`).
    - **Live POS Sale Entry (`POST /api/inventory/sale`):** Deducts stock and re-adapts SQLite models in place.
 
