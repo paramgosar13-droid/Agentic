@@ -1155,6 +1155,12 @@
       <button type="button" role="tab" id="tab-brain" aria-selected="false" tabindex="-1">
         <span class="tab-num">04</span> Ask Away
       </button>
+      <button type="button" role="tab" id="tab-optimizer" aria-selected="false" tabindex="-1">
+        <span class="tab-num">05</span> Budget DP
+      </button>
+      <button type="button" role="tab" id="tab-rl" aria-selected="false" tabindex="-1">
+        <span class="tab-num">06</span> RL Policy
+      </button>
     </div>
   </nav>
 
@@ -1682,6 +1688,211 @@
         </div>
       </div>
     </section>
+
+    <!-- PANEL 5: DYNAMIC PROGRAMMING BUDGET OPTIMIZER -->
+    <section role="tabpanel" id="panel-optimizer" aria-labelledby="tab-optimizer" hidden>
+      <div class="panel-body">
+        <div class="panel-lead">
+          <div>
+            <h2>Cash Budget Optimizer (Dynamic Programming)</h2>
+            <p>Solves a 2D Multi-Choice Knapsack DP across all urgent SKUs, order fractions, and suppliers to protect maximum profit inside a strict &#8377; cash limit.</p>
+          </div>
+          <div class="action-row" style="margin: 0;">
+            <button type="button" class="btn-ledger" id="btn-dp-refresh">Recompute DP Plan</button>
+          </div>
+        </div>
+
+        <div class="demand-empty" id="dp-empty">
+          <div>
+            <strong>No priced SKUs currently need restocking.</strong>
+            <p class="field-hint" style="margin-block-start: 0.25rem;">Import a dataset in Tab 01 (or record sales in Tab 02) with positive cost prices to run the DP allocator.</p>
+          </div>
+        </div>
+
+        <div id="dp-workspace" hidden>
+          <div class="ledger-band">
+            <h3 class="ledger-band-title">Step 1 &mdash; Set Available Cash Today (&#8377;)</h3>
+            <div class="form-grid" style="align-items: end;">
+              <div class="field-group">
+                <label for="dp-budget-input">Cash Budget Limit (&#8377; INR)</label>
+                <input class="ledger-input" id="dp-budget-input" type="number" min="0" step="100" value="0">
+                <p class="field-hint">Strict constraint: DP guarantees total spend never exceeds this &#8377; cap.</p>
+              </div>
+              <div class="field-group">
+                <label for="dp-budget-slider">Quick Adjust (% of Uncapped Restock Cost)</label>
+                <input id="dp-budget-slider" type="range" min="0" max="1000" step="50" value="0" style="inline-size: 100%; accent-color: var(--green-deep);">
+                <div class="sample-bar" style="margin-block-start: 0.5rem; margin-block-end: 0;">
+                  <button type="button" class="btn-ledger" data-dp-pct="25">25% Cash</button>
+                  <button type="button" class="btn-ledger" data-dp-pct="50">50% Cash</button>
+                  <button type="button" class="btn-ledger" data-dp-pct="75">75% Cash</button>
+                  <button type="button" class="btn-ledger" data-dp-pct="100">100% Full</button>
+                </div>
+              </div>
+            </div>
+            <div class="action-row" style="margin-block-start: 0.75rem;">
+              <button type="button" class="btn-ledger is-primary" id="btn-run-dp">Solve Optimal Allocation (DP)</button>
+            </div>
+          </div>
+
+          <div class="ledger-band" id="dp-result-band" style="border-block-end: none;">
+            <h3 class="ledger-band-title">Step 2 &mdash; Optimal Multi-SKU &amp; Supplier Allocation</h3>
+
+            <div class="summary-strip" aria-label="DP Optimization Summary">
+              <div>
+                <div class="summary-cell-label">DP Spend vs Full Cost</div>
+                <div class="summary-cell-val" id="dp-spend-val">&#8377;0</div>
+                <div class="summary-cell-sub" id="dp-spend-sub">Uncapped full cost: &#8377;0</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">Protected Gross Profit</div>
+                <div class="summary-cell-val" id="dp-profit-val">&#8377;0</div>
+                <div class="summary-cell-sub" id="dp-profit-sub">0% of full profit protected</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">SKUs Funded / Switched</div>
+                <div class="summary-cell-val" id="dp-covered-val">0 / 0</div>
+                <div class="summary-cell-sub" id="dp-covered-sub">0 switched supplier, 0 skipped</div>
+              </div>
+              <div>
+                <div class="summary-cell-label">DP Table &amp; Runtime</div>
+                <div class="summary-cell-val" id="dp-perf-val">0 states</div>
+                <div class="summary-cell-sub" id="dp-perf-sub">0.0 ms</div>
+              </div>
+            </div>
+
+            <div class="warning-band" id="dp-zero-cost-warning" hidden style="margin-block-end: 1rem;">
+              <strong id="dp-zero-cost-text"></strong>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="dp-table-caption" class="table-wrapper">
+              <table class="ledger-table">
+                <caption id="dp-table-caption">2D Multi-Choice Knapsack DP per-SKU restock &amp; supplier choices</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">SKU / Item</th>
+                    <th scope="col">Regime</th>
+                    <th scope="col" class="is-num">Full Qty</th>
+                    <th scope="col" class="is-num">DP Qty</th>
+                    <th scope="col">Chosen Supplier</th>
+                    <th scope="col" class="is-num">DP Spend (&#8377;)</th>
+                    <th scope="col" class="is-num">Profit Saved (&#8377;)</th>
+                    <th scope="col">DP Decision Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="dp-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 6: GATED LINUCB REINFORCEMENT LEARNING -->
+    <section role="tabpanel" id="panel-rl" aria-labelledby="tab-rl" hidden>
+      <div class="panel-body">
+        <div class="panel-lead">
+          <div>
+            <h2>Self-Learning Policy Agent (Gated LinUCB RL)</h2>
+            <p>A 6-feature LinUCB contextual bandit that learns HOLD, LEAN_ECONOMY, BALANCED_REORDER, and SURGE_EXPRESS policies strictly from real P&amp;L outcomes. Automatically locks onto your standard model whenever data is below 150 rows or 30 history days.</p>
+          </div>
+          <div class="action-row" style="margin: 0;">
+            <button type="button" class="btn-ledger is-primary" id="btn-rl-train">Train RL on Store History</button>
+            <button type="button" class="btn-ledger is-danger" id="btn-rl-reset">Reset RL Matrices</button>
+          </div>
+        </div>
+
+        <div class="warning-band" id="rl-gate-banner" style="margin-block-end: 1.25rem;">
+          <strong id="rl-gate-title">Checking data-sufficiency gate...</strong>
+          <p id="rl-gate-reason" class="field-hint" style="margin-block-start: 0.25rem;"></p>
+        </div>
+
+        <div class="summary-strip" aria-label="RL Agent Metrics">
+          <div>
+            <div class="summary-cell-label">Active Engine Mode</div>
+            <div class="summary-cell-val" id="rl-mode-val" style="font-size: 1.15rem;">&mdash;</div>
+            <div class="summary-cell-sub" id="rl-mode-sub">&mdash;</div>
+          </div>
+          <div>
+            <div class="summary-cell-label">Historical Episodes Trained</div>
+            <div class="summary-cell-val" id="rl-ep-val">0</div>
+            <div class="summary-cell-sub" id="rl-ep-sub">Early vs Late P&amp;L reward</div>
+          </div>
+          <div>
+            <div class="summary-cell-label">Arm Exploration Pulls</div>
+            <div class="summary-cell-val" id="rl-pulls-val">0 total</div>
+            <div class="summary-cell-sub" id="rl-pulls-sub">&mdash;</div>
+          </div>
+          <div>
+            <div class="summary-cell-label">Live Owner Rewards</div>
+            <div class="summary-cell-val" id="rl-fb-val">0</div>
+            <div class="summary-cell-sub" id="rl-fb-sub">Real updates to A, b matrices</div>
+          </div>
+        </div>
+
+        <div class="ledger-band">
+          <h3 class="ledger-band-title">Per-SKU Policy Decisions &amp; Live Outcome Reward Loop</h3>
+          <div tabindex="0" role="region" aria-labelledby="rl-sku-caption" class="table-wrapper">
+            <table class="ledger-table">
+              <caption id="rl-sku-caption">When unlocked &amp; confident, LinUCB recommends an action; otherwise Standard AdaptationEngine governs</caption>
+              <thead>
+                <tr>
+                  <th scope="col">SKU / Item</th>
+                  <th scope="col">Effective Policy</th>
+                  <th scope="col">Top RL Arm</th>
+                  <th scope="col" class="is-num">Learned Reward (r&#770;)</th>
+                  <th scope="col" class="is-num">UCB Uncertainty</th>
+                  <th scope="col" class="is-num">Pulls</th>
+                  <th scope="col">Log Real Outcome (Online RL)</th>
+                </tr>
+              </thead>
+              <tbody id="rl-sku-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="ledger-band" style="border-block-end: none;">
+          <details>
+            <summary style="cursor: pointer; font-family: var(--font-mono); font-size: 0.85rem; color: var(--green-deep); font-weight: 500;">
+              Inspect Live Learned Weight Vectors (&theta;&#770;&#8336; = A&#8336;&#8315;&#185; b&#8336;) &amp; Episode Learning Curve
+            </summary>
+            <p class="field-hint" style="margin-block: 0.75rem;">Before training or after Reset, all entries equal 0.0000 because every arm starts with A = I&#8326; and b = 0. Non-zero values below come strictly from solving A&#8336;&#8315;&#185; b&#8336; over P&amp;L simulations and your reward feedback.</p>
+            <div tabindex="0" role="region" aria-labelledby="rl-theta-caption" class="table-wrapper" style="margin-block-bottom: 1.25rem;">
+              <table class="ledger-table">
+                <caption id="rl-theta-caption">6-feature learned weight matrix (&theta;&#770;) per policy arm</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Policy Arm</th>
+                    <th scope="col" class="is-num">Bias</th>
+                    <th scope="col" class="is-num">Stock Deficit</th>
+                    <th scope="col" class="is-num">Demand Z</th>
+                    <th scope="col" class="is-num">Margin Ratio</th>
+                    <th scope="col" class="is-num">Volatility</th>
+                    <th scope="col" class="is-num">Lead Exposure</th>
+                  </tr>
+                </thead>
+                <tbody id="rl-theta-body"></tbody>
+              </table>
+            </div>
+            <div tabindex="0" role="region" aria-labelledby="rl-curve-caption" class="table-wrapper" style="margin-block-start: 1rem;">
+              <table class="ledger-table">
+                <caption id="rl-curve-caption">Sampled online learning curve (moving average normalized P&amp;L reward)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="is-num">Episode</th>
+                    <th scope="col">SKU</th>
+                    <th scope="col" class="is-num">Day</th>
+                    <th scope="col">Arm Chosen</th>
+                    <th scope="col" class="is-num">Episode Reward</th>
+                    <th scope="col" class="is-num">Moving Avg Reward</th>
+                  </tr>
+                </thead>
+                <tbody id="rl-curve-body"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="app-footer">
@@ -1723,6 +1934,10 @@
         loadRestockTab();
       } else if (nextTab.id === "tab-brain" && typeof loadBrainHabits === "function") {
         loadBrainHabits();
+      } else if (nextTab.id === "tab-optimizer" && typeof loadOptimizerTab === "function") {
+        loadOptimizerTab();
+      } else if (nextTab.id === "tab-rl" && typeof loadRlTab === "function") {
+        loadRlTab();
       }
     }
 
@@ -1770,6 +1985,8 @@
           aiEl.className = "telemetry-value is-offline";
         }
 
+        const hasStore = Number(health.skuCount ?? 0) > 0;
+        document.getElementById("current-store-band").hidden = !hasStore;
         document.getElementById("ov-store").textContent = health.businessName || "No dataset loaded";
         document.getElementById("ov-items").textContent = String(health.skuCount ?? 0);
         document.getElementById("ov-w-cost").textContent = Math.round((weights.costWeight ?? 0.34) * 100) + "%";
@@ -3366,7 +3583,388 @@
       await loadDemandTab();
       await loadRestockTab();
       await loadBrainHabits();
+      await loadOptimizerTab();
+      await loadRlTab();
     }
+
+    let dpLastUncappedCost = 0;
+
+    function formatInr(val) {
+      return "\u20B9" + Number(val || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    function renderDpResult(data) {
+      const hasSkus = (data.skusTotalNeedingRestock || 0) > 0;
+      document.getElementById("dp-empty").hidden = hasSkus;
+      document.getElementById("dp-workspace").hidden = !hasSkus;
+      if (!hasSkus) return;
+
+      dpLastUncappedCost = Number(data.uncappedTotalCostINR || 0);
+      const sliderEl = document.getElementById("dp-budget-slider");
+      const maxSlider = Math.max(100, Math.ceil(dpLastUncappedCost * 1.15));
+      sliderEl.max = String(maxSlider);
+      sliderEl.step = String(Math.max(10, Math.round(maxSlider / 100)));
+      sliderEl.value = String(Math.min(maxSlider, Math.round(data.budgetINR || 0)));
+      document.getElementById("dp-budget-input").value = String(Math.round(data.budgetINR || 0));
+
+      document.getElementById("dp-spend-val").textContent = formatInr(data.dpTotalSpendINR);
+      document.getElementById("dp-spend-sub").textContent =
+        "Uncapped need: " + formatInr(data.uncappedTotalCostINR) +
+        " | Unused: " + formatInr(data.budgetRemainingINR);
+
+      document.getElementById("dp-profit-val").textContent = formatInr(data.totalProtectedProfitINR);
+      document.getElementById("dp-profit-sub").textContent =
+        (data.profitCoveragePct || 0) + "% of uncapped (" + formatInr(data.uncappedProtectedProfitINR) + ")";
+
+      const fundedCount = (data.skusFundedFull || 0) + (data.skusFundedPartial || 0);
+      document.getElementById("dp-covered-val").textContent =
+        fundedCount + " / " + (data.skusTotalNeedingRestock || 0);
+      document.getElementById("dp-covered-sub").textContent =
+        (data.skusDowngradedSupplier || 0) + " switched vendor, " + (data.skusSkipped || 0) + " skipped";
+
+      const tel = data.telemetry || {};
+      document.getElementById("dp-perf-val").textContent =
+        Number(tel.dpStatesComputed || 0).toLocaleString("en-IN") + " states";
+      document.getElementById("dp-perf-sub").textContent =
+        (tel.bundlesEvaluated || 0) + " bundles | " + (tel.solveMs || 0) + " ms";
+
+      const zeroWarn = document.getElementById("dp-zero-cost-warning");
+      const zeroSkus = Array.isArray(data.excludedZeroCostSkus) ? data.excludedZeroCostSkus : [];
+      if (zeroSkus.length > 0) {
+        document.getElementById("dp-zero-cost-text").textContent =
+          "Excluded " + zeroSkus.length + " SKU(s) with missing/zero unitCostINR: " +
+          zeroSkus.map((s) => s.sku).join(", ");
+        zeroWarn.hidden = false;
+      } else {
+        zeroWarn.hidden = true;
+      }
+
+      const tbody = document.getElementById("dp-table-body");
+      tbody.textContent = "";
+      (data.decisions || []).forEach((row) => {
+        const tr = document.createElement("tr");
+
+        const tdSku = document.createElement("td");
+        const strongSku = document.createElement("strong");
+        strongSku.textContent = row.sku;
+        const smallName = document.createElement("div");
+        smallName.className = "field-hint";
+        smallName.textContent = row.name;
+        tdSku.appendChild(strongSku);
+        tdSku.appendChild(smallName);
+
+        const tdRegime = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = regimeClass(row.regime);
+        badge.textContent = row.regime;
+        tdRegime.appendChild(badge);
+
+        const tdFull = document.createElement("td");
+        tdFull.className = "is-num";
+        tdFull.textContent = String(row.uncappedUnits) + " (" + formatInr(row.uncappedCostINR) + ")";
+
+        const tdChosen = document.createElement("td");
+        tdChosen.className = "is-num";
+        tdChosen.textContent = row.chosenUnits > 0
+          ? String(row.chosenUnits) + " (" + row.chosenTier + ")"
+          : "0 (SKIP)";
+
+        const tdSup = document.createElement("td");
+        tdSup.textContent = row.chosenSupplierName
+          ? row.chosenSupplierName + " (" + row.leadTimeDays + "d)"
+          : "\u2014";
+
+        const tdCost = document.createElement("td");
+        tdCost.className = "is-num";
+        tdCost.textContent = formatInr(row.chosenCostINR);
+
+        const tdProfit = document.createElement("td");
+        tdProfit.className = "is-num";
+        tdProfit.textContent = row.marginBasis === "actual"
+          ? formatInr(row.protectedProfitINR)
+          : "Score only (no price)";
+
+        const tdNote = document.createElement("td");
+        tdNote.textContent = row.decisionNote || "";
+
+        [tdSku, tdRegime, tdFull, tdChosen, tdSup, tdCost, tdProfit, tdNote].forEach((td) => tr.appendChild(td));
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function runDpSolve(customBudget) {
+      try {
+        const payload = customBudget === undefined ? {} : { budgetINR: Number(customBudget) };
+        const res = await fetch("/api/optimizer/dp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "DP optimizer failed.");
+          return;
+        }
+        renderDpResult(data);
+      } catch (err) {
+        console.error(err);
+        showStatus("DP optimizer error: " + (err instanceof Error ? err.message : "Network error."));
+      }
+    }
+
+    async function loadOptimizerTab() {
+      await runDpSolve(undefined);
+    }
+
+    document.getElementById("btn-run-dp").addEventListener("click", () => {
+      const val = Number(document.getElementById("dp-budget-input").value);
+      runDpSolve(Number.isFinite(val) && val >= 0 ? val : 0);
+    });
+
+    document.getElementById("btn-dp-refresh").addEventListener("click", () => {
+      const val = Number(document.getElementById("dp-budget-input").value);
+      runDpSolve(Number.isFinite(val) && val >= 0 ? val : undefined);
+    });
+
+    document.getElementById("dp-budget-slider").addEventListener("input", (e) => {
+      document.getElementById("dp-budget-input").value = e.target.value;
+    });
+
+    document.getElementById("dp-budget-slider").addEventListener("change", (e) => {
+      runDpSolve(Number(e.target.value));
+    });
+
+    document.querySelectorAll("[data-dp-pct]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pct = Number(btn.getAttribute("data-dp-pct") || 50) / 100;
+        const target = Math.round(dpLastUncappedCost * pct);
+        document.getElementById("dp-budget-input").value = String(target);
+        runDpSolve(target);
+      });
+    });
+
+    function renderRlStatus(data) {
+      const gate = data.gate || {};
+      const unlocked = Boolean(gate.unlocked);
+      document.getElementById("rl-gate-title").textContent = unlocked
+        ? "Data Reliability Gate: UNLOCKED"
+        : "Data Reliability Gate: LOCKED (Standard Model Governing)";
+      document.getElementById("rl-gate-reason").textContent = gate.reason || "";
+      document.getElementById("btn-rl-train").disabled = !unlocked;
+
+      const recs = Array.isArray(data.recommendations) ? data.recommendations : [];
+      const activeSkus = recs.filter((r) => r.rlActiveForSku).length;
+      document.getElementById("rl-mode-val").textContent = !unlocked
+        ? "Standard Model"
+        : activeSkus > 0
+          ? "LinUCB RL Active"
+          : "RL Needs Training";
+      document.getElementById("rl-mode-sub").textContent =
+        activeSkus + " / " + recs.length + " SKUs confident (rows: " +
+        (gate.totalSalesRows ?? 0) + "/" + (gate.minRequiredRows ?? 150) +
+        ", max days: " + (gate.maxSkuHistoryDays ?? 0) + "/" + (gate.minRequiredDays ?? 30) + ")";
+
+      const rep = data.lastTrainingReport;
+      if (rep) {
+        document.getElementById("rl-ep-val").textContent = String(rep.episodesRun ?? 0);
+        const sign = (rep.rewardGain ?? 0) >= 0 ? "+" : "";
+        document.getElementById("rl-ep-sub").textContent =
+          "Early " + rep.avgRewardEarly + " -> Late " + rep.avgRewardLate +
+          " (" + sign + rep.rewardGain + ")";
+      } else {
+        document.getElementById("rl-ep-val").textContent = "0";
+        document.getElementById("rl-ep-sub").textContent = "Not trained yet (A = I6, b = 0)";
+      }
+
+      const counts = data.armPullCounts || {};
+      const totalPulls = Object.values(counts).reduce((s, v) => s + Number(v || 0), 0);
+      document.getElementById("rl-pulls-val").textContent = totalPulls + " total";
+      document.getElementById("rl-pulls-sub").textContent =
+        "H:" + (counts.HOLD ?? 0) +
+        " L:" + (counts.LEAN_ECONOMY ?? 0) +
+        " B:" + (counts.BALANCED_REORDER ?? 0) +
+        " E:" + (counts.SURGE_EXPRESS ?? 0);
+
+      document.getElementById("rl-fb-val").textContent = String(data.onlineFeedbackCount ?? 0);
+      document.getElementById("rl-fb-sub").textContent = "Stored in SQLite (rl_feedback_events)";
+
+      const skuBody = document.getElementById("rl-sku-body");
+      skuBody.textContent = "";
+      recs.forEach((rec) => {
+        const tr = document.createElement("tr");
+
+        const tdSku = document.createElement("td");
+        const st = document.createElement("strong");
+        st.textContent = rec.sku;
+        const sm = document.createElement("div");
+        sm.className = "field-hint";
+        sm.textContent = rec.name;
+        tdSku.appendChild(st);
+        tdSku.appendChild(sm);
+
+        const tdEff = document.createElement("td");
+        const effBadge = document.createElement("span");
+        effBadge.className = rec.rlActiveForSku ? "regime-tag is-surging" : "regime-tag";
+        effBadge.textContent = rec.rlActiveForSku ? "RL: " + rec.chosenAction : "STANDARD MODEL";
+        const reasonEl = document.createElement("div");
+        reasonEl.className = "field-hint";
+        reasonEl.textContent = rec.confidenceReason || "";
+        tdEff.appendChild(effBadge);
+        tdEff.appendChild(reasonEl);
+
+        const tdArm = document.createElement("td");
+        tdArm.textContent = rec.chosenAction;
+
+        const winArmObj = (rec.armBreakdown || []).find((a) => a.arm === rec.chosenAction) || {};
+        const tdRew = document.createElement("td");
+        tdRew.className = "is-num";
+        tdRew.textContent = Number(winArmObj.expectedReward ?? 0).toFixed(4);
+
+        const tdUnc = document.createElement("td");
+        tdUnc.className = "is-num";
+        tdUnc.textContent = Number(rec.winningUncertainty ?? 0).toFixed(4);
+
+        const tdPulls = document.createElement("td");
+        tdPulls.className = "is-num";
+        tdPulls.textContent = String(winArmObj.pulls ?? 0);
+
+        const tdAct = document.createElement("td");
+        if (unlocked && rec.pricedForRl) {
+          const wrap = document.createElement("div");
+          wrap.className = "action-row";
+          wrap.style.margin = "0";
+          const outcomes = [
+            { label: "+1 Avoided", reward: 1.0 },
+            { label: "-0.5 Overstock", reward: -0.5 },
+            { label: "-1 Stockout", reward: -1.0 },
+          ];
+          outcomes.forEach((o) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-ledger";
+            btn.textContent = o.label;
+            btn.addEventListener("click", () => sendRlFeedback(rec.sku, rec.chosenAction, o.reward));
+            wrap.appendChild(btn);
+          });
+          tdAct.appendChild(wrap);
+        } else {
+          tdAct.textContent = "\u2014";
+        }
+
+        [tdSku, tdEff, tdArm, tdRew, tdUnc, tdPulls, tdAct].forEach((td) => tr.appendChild(td));
+        skuBody.appendChild(tr);
+      });
+
+      const thetaBody = document.getElementById("rl-theta-body");
+      thetaBody.textContent = "";
+      const thetas = data.learnedThetas || {};
+      (data.actions || []).forEach((arm) => {
+        const vec = thetas[arm] || [0, 0, 0, 0, 0, 0];
+        const tr = document.createElement("tr");
+        const tdArm = document.createElement("td");
+        tdArm.textContent = arm;
+        tr.appendChild(tdArm);
+        for (let i = 0; i < 6; i++) {
+          const td = document.createElement("td");
+          td.className = "is-num";
+          td.textContent = Number(vec[i] ?? 0).toFixed(4);
+          tr.appendChild(td);
+        }
+        thetaBody.appendChild(tr);
+      });
+
+      const curveBody = document.getElementById("rl-curve-body");
+      curveBody.textContent = "";
+      const curve = (rep && Array.isArray(rep.sampleCurve)) ? rep.sampleCurve : [];
+      curve.forEach((pt) => {
+        const tr = document.createElement("tr");
+        const vals = [
+          String(pt.episode),
+          pt.sku,
+          String(pt.dayIndex),
+          pt.chosenArm,
+          Number(pt.reward).toFixed(4),
+          Number(pt.movingAvgReward).toFixed(4),
+        ];
+        vals.forEach((v, idx) => {
+          const td = document.createElement("td");
+          if (idx === 0 || idx === 2 || idx >= 4) td.className = "is-num";
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        curveBody.appendChild(tr);
+      });
+    }
+
+    async function loadRlTab() {
+      try {
+        const res = await fetch("/api/optimizer/rl/status");
+        const data = await res.json();
+        if (res.ok) renderRlStatus(data);
+      } catch {
+        // Handled on user interaction
+      }
+    }
+
+    async function sendRlFeedback(sku, arm, reward) {
+      try {
+        const res = await fetch("/api/optimizer/rl/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sku, arm, reward }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "Failed to log RL outcome.");
+          return;
+        }
+        renderRlStatus(data.status);
+        showStatus("Updated LinUCB matrix (A, b) for " + sku + " [" + arm + "] with reward " + reward + ".");
+      } catch (err) {
+        console.error(err);
+        showStatus("RL feedback error: " + (err instanceof Error ? err.message : "Network error."));
+      }
+    }
+
+    document.getElementById("btn-rl-train").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-rl-train");
+      btn.disabled = true;
+      showStatus("Running causal on-policy LinUCB P&L episode replay...");
+      try {
+        const res = await fetch("/api/optimizer/rl/train", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "RL training blocked.");
+          return;
+        }
+        renderRlStatus(data.status);
+        showStatus(
+          "LinUCB trained " + data.report.episodesRun + " episodes (Early P&L " +
+          data.report.avgRewardEarly + " -> Late P&L " + data.report.avgRewardLate + ")."
+        );
+      } catch (err) {
+        console.error(err);
+        showStatus("RL training error: " + (err instanceof Error ? err.message : "Network error."));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-rl-reset").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/optimizer/rl/reset", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "Failed to reset RL.");
+          return;
+        }
+        renderRlStatus(data.status);
+        showStatus("RL matrices reset cleanly to blank prior (A = I6, b = 0).");
+      } catch (err) {
+        console.error(err);
+        showStatus("RL reset error: " + (err instanceof Error ? err.message : "Network error."));
+      }
+    });
 
     refreshAll();
   </script>

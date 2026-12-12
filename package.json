@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "generate:datasets": "tsx scripts/generate-test-datasets.ts",
     "test:person2": "tsx scripts/test-person2.ts",
-    "test:brain": "tsx scripts/test-brain-and-client.ts"
+    "test:brain": "tsx scripts/test-brain-and-client.ts",
+    "test:dp": "tsx scripts/test-dp-optimizer.ts",
+    "test:rl": "tsx scripts/test-rl-bandit.ts"
   },
   "dependencies": {
     "@types/express": "^5.0.6",
