@@ -104,6 +104,11 @@ async function main(): Promise<void> {
     const uiHtml = await uiResp.text();
     assert.ok(uiHtml.includes("Vyapar Ledger"));
     assert.ok(uiHtml.includes("* 100"), "MAPE x 100 fix must be present in ui.html");
+    const htmlIds = new Set([...uiHtml.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]));
+    const missingDomIds = [
+      ...new Set([...uiHtml.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map((m) => m[1])),
+    ].filter((id) => !htmlIds.has(id));
+    assert.deepEqual(missingDomIds, [], `ui.html references missing DOM IDs: ${missingDomIds.join(", ")}`);
 
     const sampleA = await fetch(`${base}/api/samples/a`);
     assert.equal(sampleA.status, 200);

@@ -2014,7 +2014,6 @@
         document.getElementById("pv-datefmt").textContent = data.detectedDateFormat || "ISO / Mixed";
         document.getElementById("pv-rows").textContent = String(data.totalRows ?? 0);
         document.getElementById("pv-unmapped").textContent = String((data.unmappedHeaders || []).length);
-        document.getElementById("pv-currency").textContent = (data.currency || "INR") + " (₹)";
 
         renderWarnings(data.warnings);
         renderMappingGrid(data.headers, data.mapping);
