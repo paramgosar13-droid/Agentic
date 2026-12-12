@@ -9,9 +9,11 @@ import {
 import {
   buildRecommendation,
   type DecisionWeights,
+  type RankedSupplier,
   type Recommendation,
   type SupplierQuote,
 } from "../engines/decisionweights.js";
+import { validateQuotesPayload } from "./weights-routes.js";
 import { BrainAskRequestSchema } from "../types/canonical.js";
 
 interface AppLike {
@@ -26,6 +28,7 @@ export interface BrainRoutesDeps {
   getItems?: () => InventoryItemRecord[];
   getSalesHistory?: (sku?: string) => SalesHistoryRecord[];
   getBusinessName?: () => string | null;
+  rankingCache?: Map<string, RankedSupplier[]>;
 }
 
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -119,6 +122,14 @@ export function buildDefaultIndianQuotes(
   return quotes;
 }
 
+function tokenizeUnicode(text: string): string[] {
+  return text
+    .trim()
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((t) => (/[^\x00-\x7f]/.test(t) ? t.length >= 2 : t.length >= 3));
+}
+
 function scoreSkuForQuery(sku: string, name: string, query?: string): number {
   const q = (query ?? "").trim().toLowerCase();
   if (!q) return 0;
@@ -127,7 +138,7 @@ function scoreSkuForQuery(sku: string, name: string, query?: string): number {
   const nameLow = name.toLowerCase();
   if (q.includes(skuLow)) score += 100;
   if (nameLow.length >= 3 && q.includes(nameLow)) score += 80;
-  const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+  const tokens = tokenizeUnicode(q);
   const hay = `${skuLow} ${nameLow}`;
   for (const tok of tokens) {
     if (hay.includes(tok)) score += 10;
@@ -352,8 +363,8 @@ function findMatchingModel(models: AdaptationModel[], target: string | null, que
     );
     if (byFullName) return byFullName;
 
-    // Token match on words >= 4 chars to avoid spurious short-word collisions
-    const tokens = needle.split(/[^a-z0-9]+/).filter((t) => t.length >= 4);
+    // Unicode token match (handles both Latin and Devanagari Hindi/Marathi product names)
+    const tokens = tokenizeUnicode(needle).filter((t) => (/[^\x00-\x7f]/.test(t) ? t.length >= 2 : t.length >= 4));
     let bestModel: AdaptationModel | null = null;
     let bestHits = 0;
     for (const m of models) {
@@ -493,6 +504,12 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
     if (typeof sku !== "string" || !sku.trim()) {
       return res.status(400).json({ error: "sku is required" });
     }
+    if (quotes !== undefined) {
+      const quoteErr = validateQuotesPayload(quotes);
+      if (quoteErr) {
+        return res.status(400).json({ error: quoteErr });
+      }
+    }
     const needle = sku.trim();
     const models = deps.getModels();
     const model =
@@ -507,6 +524,7 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
         : buildDefaultIndianQuotes(baseCost, model.leadTimeDays, model.supplierId);
 
     const rec = buildRecommendation(model, candidateQuotes, getStoredWeights(deps.db));
+    deps.rankingCache?.set(model.sku, rec.rankedSuppliers);
     const aiBrief = await enrichWithAIBriefing(model, rec);
 
     res.json({

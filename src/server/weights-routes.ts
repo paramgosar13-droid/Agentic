@@ -30,6 +30,28 @@ interface AppLike {
 export interface Person3Deps {
   db: SqlDb;
   getModels: () => AdaptationModel[];
+  rankingCache?: Map<string, RankedSupplier[]>;
+}
+
+export function validateQuotesPayload(quotes: unknown): string | null {
+  if (!Array.isArray(quotes)) {
+    return "quotes must be an array";
+  }
+  const hasInvalidQuote = quotes.some((q) => {
+    const item = q as Partial<SupplierQuote> | null;
+    return (
+      !item ||
+      typeof item.supplierId !== "string" ||
+      item.supplierId.trim() === "" ||
+      typeof item.unitCostINR !== "number" ||
+      !Number.isFinite(item.unitCostINR) ||
+      item.unitCostINR <= 0 ||
+      typeof item.leadTimeDays !== "number" ||
+      !Number.isFinite(item.leadTimeDays) ||
+      item.leadTimeDays <= 0
+    );
+  });
+  return hasInvalidQuote ? "Each quote requires supplierId, unitCostINR > 0, and leadTimeDays > 0" : null;
 }
 
 const isApiTrait = (t: unknown): t is ApiTrait => t === "COST" || t === "SPEED" || t === "RELIABILITY";
@@ -37,7 +59,7 @@ const isApiTrait = (t: unknown): t is ApiTrait => t === "COST" || t === "SPEED" 
 export function registerPerson3Routes(app: AppLike, deps: Person3Deps): void {
   // Remember the last ranking per SKU so feedback can find the chosen supplier's strengths
   // (the API contract for /feedback has no quotes). Lost on restart, which is fine: weights are in SQLite.
-  const lastRankedBySku = new Map<string, RankedSupplier[]>();
+  const lastRankedBySku = deps.rankingCache ?? new Map<string, RankedSupplier[]>();
 
   app.get("/api/inventory/alerts", (_req, res) => {
     try {
@@ -73,22 +95,9 @@ export function registerPerson3Routes(app: AppLike, deps: Person3Deps): void {
     if (typeof sku !== "string" || !Array.isArray(quotes)) {
       return res.status(400).json({ error: "Body must be { sku: string, quotes: SupplierQuote[] }" });
     }
-    const hasInvalidQuote = (quotes as unknown[]).some((q) => {
-      const item = q as Partial<SupplierQuote> | null;
-      return (
-        !item ||
-        typeof item.supplierId !== "string" ||
-        item.supplierId.trim() === "" ||
-        typeof item.unitCostINR !== "number" ||
-        !Number.isFinite(item.unitCostINR) ||
-        item.unitCostINR <= 0 ||
-        typeof item.leadTimeDays !== "number" ||
-        !Number.isFinite(item.leadTimeDays) ||
-        item.leadTimeDays <= 0
-      );
-    });
-    if (hasInvalidQuote) {
-      return res.status(400).json({ error: "Each quote requires supplierId, unitCostINR > 0, and leadTimeDays > 0" });
+    const quoteErr = validateQuotesPayload(quotes);
+    if (quoteErr) {
+      return res.status(400).json({ error: quoteErr });
     }
     const model = deps.getModels().find((m) => m.sku === sku);
     if (!model) return res.status(404).json({ error: `Unknown sku ${sku}` });

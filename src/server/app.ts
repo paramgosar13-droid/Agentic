@@ -13,6 +13,7 @@ import {
 } from "../engines/dataset-ingestor.js";
 import { registerPerson3Routes } from "./weights-routes.js";
 import { registerBrainRoutes } from "./brain-routes.js";
+import type { RankedSupplier } from "../engines/decisionweights.js";
 import type { CanonicalField } from "../types/canonical.js";
 
 export interface CreateAppOptions {
@@ -332,9 +333,12 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
     }
   });
 
+  const rankingCache = new Map<string, RankedSupplier[]>();
+
   registerPerson3Routes(app, {
     db: db.raw,
     getModels: () => db.getAdaptationModels(),
+    rankingCache,
   });
 
   registerBrainRoutes(app, {
@@ -344,6 +348,7 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
     getItems: () => db.listInventoryItems(),
     getSalesHistory: (sku) => db.getSalesHistory(sku),
     getBusinessName: () => db.getBusinessName(),
+    rankingCache,
   });
 
   return { app, db, ingestor };

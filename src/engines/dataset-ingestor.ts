@@ -135,7 +135,7 @@ function unwrapJsonPayload(parsed: unknown): Record<string, unknown>[] {
   });
 }
 
-function parseCsvMatrix(csvText: string): string[][] {
+export function parseCsvMatrix(csvText: string): string[][] {
   const rows: string[][] = [];
   let currentRow: string[] = [];
   let currentField = "";
@@ -260,12 +260,19 @@ function parseRawInput(options: DatasetIngestOptions): ParsedInput {
   }
 
   const warnings: string[] = [];
-  const headerCounts = new Map<string, number>();
+  const usedHeaders = new Set<string>();
   const headers = rawHeaders.map((h) => {
-    const count = (headerCounts.get(h) ?? 0) + 1;
-    headerCounts.set(h, count);
-    if (count === 1) return h;
-    const renamed = `${h} (${count})`;
+    if (!usedHeaders.has(h)) {
+      usedHeaders.add(h);
+      return h;
+    }
+    let suffix = 2;
+    let renamed = `${h} (${suffix})`;
+    while (usedHeaders.has(renamed)) {
+      suffix++;
+      renamed = `${h} (${suffix})`;
+    }
+    usedHeaders.add(renamed);
     warnings.push(`Disambiguated duplicate CSV column "${h}" as "${renamed}".`);
     return renamed;
   });

@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { extractJsonObject } from "../../src/engines/adaption-client.js";
+import { parseCsvMatrix } from "../../src/engines/dataset-ingestor.js";
 import { CANONICAL_FIELDS, type CanonicalField } from "../../src/types/canonical.js";
 
 const DATA_DIR = resolve(process.cwd(), "data/adaption");
@@ -17,58 +19,10 @@ export interface CleanPair {
   completion: string;
 }
 
-/** RFC-4180 compliant CSV parser (handles multi-line quoted JSON cells & "" escapes). */
-function parseCsvRecords(text: string): string[][] {
-  const clean = text.replace(/^\uFEFF/, "");
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i]!;
-    if (inQuotes) {
-      if (ch === '"') {
-        if (clean[i + 1] === '"') {
-          cell += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cell += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(cell);
-      cell = "";
-    } else if (ch === "\r" && clean[i + 1] === "\n") {
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = "";
-      i++;
-    } else if (ch === "\n") {
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = "";
-    } else {
-      cell += ch;
-    }
-  }
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
-  }
-  return rows;
-}
-
 function readInventCsv(filename: string): RawPair[] {
   const path = resolve(DATA_DIR, filename);
   if (!existsSync(path)) throw new Error(`Missing ${path}. Run invent-datasets.ts --download first.`);
-  const records = parseCsvRecords(readFileSync(path, "utf8"));
+  const records = parseCsvMatrix(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
   if (records.length < 2) return [];
   const header = records[0]!.map((h) => h.trim());
   const pIdx = header.indexOf("enhanced_prompt");
@@ -84,14 +38,9 @@ function readInventCsv(filename: string): RawPair[] {
   return pairs;
 }
 
-function extractJsonObject(raw: string): unknown | null {
-  const noThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-  const noFence = noThink.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-  const start = noFence.indexOf("{");
-  const end = noFence.lastIndexOf("}");
-  if (start === -1 || end <= start) return null;
+function parseJsonObject(raw: string): unknown | null {
   try {
-    return JSON.parse(noFence.slice(start, end + 1));
+    return JSON.parse(extractJsonObject(raw));
   } catch {
     return null;
   }
@@ -155,8 +104,8 @@ function hasUsdLeak(text: string): boolean {
 }
 
 function validateCsvMap(pair: RawPair): CleanPair | null {
-  const inp = CsvInputSchema.safeParse(extractJsonObject(pair.enhanced_prompt));
-  const out = CsvOutputSchema.safeParse(extractJsonObject(pair.enhanced_completion));
+  const inp = CsvInputSchema.safeParse(parseJsonObject(pair.enhanced_prompt));
+  const out = CsvOutputSchema.safeParse(parseJsonObject(pair.enhanced_completion));
   if (!inp.success || !out.success) return null;
   if (hasUsdLeak(pair.enhanced_prompt) || hasUsdLeak(pair.enhanced_completion)) return null;
 
@@ -191,8 +140,8 @@ function validateCsvMap(pair: RawPair): CleanPair | null {
 }
 
 function validateOwnerQuery(pair: RawPair): CleanPair | null {
-  const inp = OwnerInputSchema.safeParse(extractJsonObject(pair.enhanced_prompt));
-  const out = OwnerOutputSchema.safeParse(extractJsonObject(pair.enhanced_completion));
+  const inp = OwnerInputSchema.safeParse(parseJsonObject(pair.enhanced_prompt));
+  const out = OwnerOutputSchema.safeParse(parseJsonObject(pair.enhanced_completion));
   if (!inp.success || !out.success) return null;
   if (hasUsdLeak(pair.enhanced_prompt) || hasUsdLeak(pair.enhanced_completion)) return null;
 
@@ -208,9 +157,9 @@ function validateOwnerQuery(pair: RawPair): CleanPair | null {
 }
 
 function validateRestockBrief(pair: RawPair): CleanPair | null {
-  const rawInp = extractJsonObject(pair.enhanced_prompt);
+  const rawInp = parseJsonObject(pair.enhanced_prompt);
   const inp = RestockInputSchema.safeParse(rawInp);
-  const out = RestockOutputSchema.safeParse(extractJsonObject(pair.enhanced_completion));
+  const out = RestockOutputSchema.safeParse(parseJsonObject(pair.enhanced_completion));
   if (!inp.success || !out.success) return null;
   if (hasUsdLeak(pair.enhanced_prompt) || hasUsdLeak(pair.enhanced_completion)) return null;
 

@@ -222,12 +222,17 @@ export class AppDatabase {
     const now = new Date().toISOString();
 
     return this.runInTransaction(() => {
+      const prevBusiness = input.replaceExisting ? this.getBusinessName() : null;
+
       if (input.replaceExisting) {
         this.db.exec(`
           DELETE FROM sku_adaptation_models;
           DELETE FROM sales_history;
           DELETE FROM inventory_items;
         `);
+        if (prevBusiness && prevBusiness !== input.businessName) {
+          this.db.exec("DELETE FROM owner_habits;");
+        }
       }
 
       const incomingLatestBySku = new Map<string, string>();

@@ -1211,7 +1211,7 @@
                 </label>
                 <label class="radio-choice">
                   <input type="radio" name="importMode" value="merge">
-                  <span>Merge / append into existing store items</span>
+                  <span>Merge into existing store items (updates matching SKU/date totals)</span>
                 </label>
               </div>
             </fieldset>
@@ -1524,7 +1524,7 @@
 
             <div tabindex="0" role="region" aria-labelledby="quotes-table-caption" class="table-wrapper">
               <table class="ledger-table">
-                <caption id="quotes-table-caption">Editable Wholesale Quotes (Edit INR Price, Lead Time Days, or Reliability to Test Re-Ranking)</caption>
+                <caption id="quotes-table-caption">Editable Wholesale Quotes (CSV Supplier + Simulated Market Benchmarks &mdash; edit INR Price, Lead Time, or Reliability)</caption>
                 <thead>
                   <tr>
                     <th scope="col">Supplier ID</th>
@@ -1806,7 +1806,7 @@
           }
 
           showStatus("Store inventory and remembered habits cleared. Supplier decision weights preserved.");
-          await refreshShell();
+          await refreshAll();
         }
       } catch {
         showStatus("Failed to reset store inventory.");
@@ -2099,7 +2099,7 @@
           (data.businessName || businessName) +
           "."
         );
-        await refreshShell();
+        await refreshAll();
       } catch {
         showStatus("Network error while importing dataset.");
       } finally {
@@ -2365,7 +2365,7 @@
       document.getElementById("ins-acc").textContent =
         model.accuracyPercent === null || model.accuracyPercent === undefined
           ? "Pending (>=14d)"
-          : Number(model.accuracyPercent).toFixed(1) + "% (MAPE " + Number(model.mape ?? 0).toFixed(1) + "%)";
+          : Number(model.accuracyPercent).toFixed(1) + "% (MAPE " + (Number(model.mape ?? 0) * 100).toFixed(1) + "%)";
 
       const item = cachedItemsBySku.get(model.sku);
       if (item) {
@@ -2679,6 +2679,7 @@
           (m ? " | Regime: " + m.currentRegime + " (avg " + Number(m.avgDailyDemand).toFixed(2) + "/day)." : ".");
         fb.hidden = false;
         await refreshShell();
+        await loadDemandTab();
       } catch {
         fb.textContent = "Network error while recording sale.";
         fb.hidden = false;
@@ -3048,7 +3049,7 @@
         if (data.updatedWeights) {
           syncWeightSlidersUI({ ...data.updatedWeights, feedbackCount: data.feedbackCount });
         }
-        await _origRefreshShell();
+        await refreshShell();
         await runRestockRanking();
         showStatus(
           "Learned from " + action + " on " + supplierId + " (total events: " + (data.feedbackCount ?? 0) + ")."
@@ -3139,7 +3140,7 @@
         if (res.ok) {
           syncWeightSlidersUI(data);
           document.getElementById("wt-save-msg").textContent = label;
-          await _origRefreshShell();
+          await refreshShell();
           if (!document.getElementById("restock-result-band").hidden) {
             await runRestockRanking();
           }
@@ -3348,15 +3349,14 @@
       document.getElementById("brain-empty").hidden = false;
     });
 
-    const _origRefreshShell = refreshShell;
-    refreshShell = async function () {
-      await _origRefreshShell();
+    async function refreshAll() {
+      await refreshShell();
       await loadDemandTab();
       await loadRestockTab();
       await loadBrainHabits();
-    };
+    }
 
-    refreshShell();
+    refreshAll();
   </script>
 </body>
 </html>

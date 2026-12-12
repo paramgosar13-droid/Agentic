@@ -32,7 +32,7 @@ async function httpJson(url: string, init?: RequestInit): Promise<{ status: numb
 async function withServer<T>(
   dbPath: string,
   fn: (baseUrl: string) => Promise<T>,
-  aiMapper?: Parameters<typeof createApp>[0]["aiMapper"]
+  aiMapper?: NonNullable<Parameters<typeof createApp>[0]>["aiMapper"]
 ): Promise<T> {
   const { app, db } = createApp({ dbPath, aiMapper });
   const server = await new Promise<ReturnType<typeof app.listen>>((resolveListen) => {

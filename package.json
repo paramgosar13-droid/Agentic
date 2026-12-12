@@ -13,7 +13,8 @@
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit",
     "generate:datasets": "tsx scripts/generate-test-datasets.ts",
-    "test:person2": "tsx scripts/test-person2.ts"
+    "test:person2": "tsx scripts/test-person2.ts",
+    "test:brain": "tsx scripts/test-brain-and-client.ts"
   },
   "dependencies": {
     "@types/express": "^5.0.6",
