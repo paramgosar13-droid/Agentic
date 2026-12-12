@@ -308,6 +308,7 @@ export class AdaptionClient {
       `- If the owner asks about "hero item", best-selling, highest revenue, or highest profit SKU, compare STORE_SNAPSHOT.storeSummary and STORE_SNAPSHOT.skus directly.\n` +
       `- If pricingAvailable is false or unitCostINR/sellingPriceINR is null for a SKU, state clearly that cost/selling price is missing in the uploaded dataset — NEVER assume ₹100 or a synthetic margin.\n` +
       `- If storeSummary.skusTruncated is true, STORE_SNAPSHOT.skus holds up to ${40} prioritized SKUs; do not claim other SKUs do not exist if totalSkus > skusIncludedCount.\n` +
+      `- For restock options when restockOptions is present: highlight restockOptions.fastestSupplier when urgencyOverride is "SPEED_FIRST", restockOptions.cheapestSupplier when "COST_FIRST", and restockOptions.recommendedSupplier when "NONE".\n` +
       `- If the owner asks to remember a preference/habit, set intent="PREFERENCE_UPDATE" and put the clean rule in rememberedHabitNote.\n` +
       OWNER_CLASSIFICATION_RULES +
       `Return STRICT valid JSON only:\n` +
@@ -355,7 +356,7 @@ export class AdaptionClient {
     const top = [...input.rankedSuppliers].sort((a, b) => b.score - a.score)[0];
     if (!top) return null;
 
-    const expectedTotal = Math.round(input.recommendedUnits * top.unitCostINR);
+    const expectedTotal = Math.round(input.recommendedUnits * top.unitCostINR * 100) / 100;
     const prompt =
       `Generate final restock conclusion JSON: {"recommendedSupplierId":"${top.supplierId}","orderUnits":${input.recommendedUnits},"estimatedTotalINR":${expectedTotal},"confidenceReason":string,"ownerBriefing":string}. ` +
       `Explain why ${top.name} (${top.supplierId}) was selected in INR (₹). Do NOT alter any numbers.\n` +

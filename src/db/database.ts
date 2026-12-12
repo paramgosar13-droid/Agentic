@@ -136,6 +136,12 @@ export class AppDatabase {
         business_name TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS owner_habits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        note TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
     `);
 
     initWeightsTable(this.raw);
@@ -224,11 +230,48 @@ export class AppDatabase {
         `);
       }
 
+      const incomingLatestBySku = new Map<string, string>();
+      if (!input.replaceExisting) {
+        for (const s of input.salesRows) {
+          const prev = incomingLatestBySku.get(s.sku);
+          if (!prev || s.saleDate > prev) incomingLatestBySku.set(s.sku, s.saleDate);
+        }
+      }
+
       for (const item of input.items) {
+        if (!input.replaceExisting) {
+          const existing = this.getInventoryItem(item.sku);
+          if (existing) {
+            const latestRow = this.db
+              .prepare("SELECT MAX(sale_date) AS latest_date FROM sales_history WHERE sku = ?")
+              .get(item.sku) as { latest_date: string | null } | undefined;
+            const existingLatest = latestRow?.latest_date ?? null;
+            const incomingLatest = incomingLatestBySku.get(item.sku) ?? null;
+            const isOlderSnapshot = Boolean(existingLatest && incomingLatest && incomingLatest < existingLatest);
+
+            this.upsertInventoryItem(
+              {
+                sku: item.sku,
+                name: item.name,
+                currentStockUnits: isOlderSnapshot ? existing.currentStockUnits : item.currentStockUnits,
+                unitCostINR: item.unitCostINR > 0 ? item.unitCostINR : existing.unitCostINR,
+                sellingPriceINR: item.sellingPriceINR > 0 ? item.sellingPriceINR : existing.sellingPriceINR,
+                leadTimeDays: item.leadTimeDays,
+                safetyBufferDays: item.safetyBufferDays,
+                supplierId:
+                  item.supplierId !== "DEFAULT-SUPPLIER" ? item.supplierId : existing.supplierId,
+                initialEma: item.initialEma,
+              },
+              now
+            );
+            continue;
+          }
+        }
         this.upsertInventoryItem(item, now);
       }
 
-      this.upsertSalesRows(input.salesRows, input.replaceExisting ? "set" : "accumulate");
+      // Uploaded sheets already aggregate per-(sku, saleDate); idempotent "set" avoids double-counting re-imports.
+      this.upsertSalesRows(input.salesRows, "set");
 
       this.db
         .prepare(
@@ -283,6 +326,22 @@ export class AppDatabase {
     );
 
     this.runInTransaction(() => {
+      if (models.length === 0) {
+        this.db.exec("DELETE FROM sku_adaptation_models");
+        return;
+      }
+
+      const activeSkus = new Set(models.map((m) => m.sku));
+      const existingRows = this.db
+        .prepare("SELECT sku FROM sku_adaptation_models")
+        .all() as Array<{ sku: string }>;
+      const delStmt = this.db.prepare("DELETE FROM sku_adaptation_models WHERE sku = ?");
+      for (const row of existingRows) {
+        if (!activeSkus.has(row.sku)) {
+          delStmt.run(row.sku);
+        }
+      }
+
       for (const model of models) {
         stmt.run(
           model.sku,
@@ -463,6 +522,7 @@ export class AppDatabase {
         DELETE FROM inventory_items;
         DELETE FROM dataset_imports;
         DELETE FROM store_meta;
+        DELETE FROM owner_habits;
       `);
     });
   }

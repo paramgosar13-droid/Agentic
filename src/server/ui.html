@@ -1683,7 +1683,7 @@
 
   <dialog id="reset-dialog" aria-labelledby="reset-dialog-title">
     <h2 id="reset-dialog-title">Clear Store Inventory?</h2>
-    <p>This removes uploaded items, sales history, and adaptation models from SQLite while keeping your learned supplier decision weights.</p>
+    <p>This removes uploaded items, sales history, adaptation models, and remembered chat habits from SQLite while keeping your learned supplier decision weights.</p>
     <div class="dialog-actions">
       <button type="button" class="btn-ledger" id="btn-cancel-reset">Cancel</button>
       <button type="button" class="btn-ledger is-danger" id="btn-confirm-reset">Yes, Reset Inventory</button>
@@ -1782,9 +1782,29 @@
         const res = await fetch("/api/inventory/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
         if (res.ok) {
           if (typeof selectedDemandSku !== "undefined") selectedDemandSku = null;
-          const sf = document.getElementById("sale-feedback");
-          if (sf) sf.hidden = true;
-          showStatus("Store inventory cleared. Supplier decision weights preserved.");
+          if (typeof selectedRestockSku !== "undefined") selectedRestockSku = null;
+          if (typeof currentQuotes !== "undefined") currentQuotes = [];
+          lastPreviewPayload = null;
+
+          ["preview-band", "import-result-band", "restock-result-band", "sale-feedback", "brain-error-banner"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.hidden = true;
+          });
+          ["mapping-grid", "preview-table-body", "restock-quotes-body", "restock-ranked-body", "brain-history-list"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = "";
+          });
+          const brainEmpty = document.getElementById("brain-empty");
+          if (brainEmpty) brainEmpty.hidden = false;
+          const wtMsg = document.getElementById("wt-save-msg");
+          if (wtMsg) wtMsg.textContent = "";
+          const saleDateEl = document.getElementById("sale-date-input");
+          if (saleDateEl) {
+            saleDateEl.value = "";
+            saleDateEl.dataset.autoDate = "true";
+          }
+
+          showStatus("Store inventory and remembered habits cleared. Supplier decision weights preserved.");
           await refreshShell();
         }
       } catch {
@@ -2048,6 +2068,8 @@
         document.getElementById("imp-sales").textContent = String(data.salesRowsImported ?? 0);
         document.getElementById("imp-id").textContent = data.importId || "saved";
         document.getElementById("import-result-band").hidden = false;
+        const saleDateEl = document.getElementById("sale-date-input");
+        if (saleDateEl) saleDateEl.dataset.autoDate = "true";
 
         showStatus(
           "Loaded " +
@@ -2101,6 +2123,13 @@
       document.getElementById("preview-band").hidden = true;
       document.getElementById("import-result-band").hidden = true;
       showStatus("Loaded file " + file.name + " (" + text.length + " chars). Click Preview & Map Columns.");
+    });
+
+    document.getElementById("input-raw-data").addEventListener("input", () => {
+      document.getElementById("preview-band").hidden = true;
+      document.getElementById("import-result-band").hidden = true;
+      document.getElementById("mapping-grid").textContent = "";
+      lastPreviewPayload = null;
     });
 
     document.getElementById("upload-form").addEventListener("submit", async (e) => {

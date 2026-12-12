@@ -171,12 +171,14 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
         defaultDate?: string;
       };
 
+      const replaceExisting = body.replaceExisting !== false;
+
       const businessName =
         typeof body.businessName === "string" && body.businessName.trim() !== ""
           ? body.businessName.trim()
-          : "Default Store";
-
-      const replaceExisting = body.replaceExisting !== false;
+          : !replaceExisting
+            ? (db.getBusinessName() ?? "Default Store")
+            : "Default Store";
 
       const ingested = await ingestor.ingest({
         csvText: body.csvText,

@@ -471,7 +471,10 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
     if (!skuParam) {
       return res.status(400).json({ error: "sku parameter is required" });
     }
-    const model = deps.getModels().find((m) => m.sku === skuParam);
+    const models = deps.getModels();
+    const model =
+      models.find((m) => m.sku === skuParam) ??
+      models.find((m) => m.sku.toLowerCase() === skuParam.toLowerCase());
     if (!model) return res.status(404).json({ error: `Unknown sku ${skuParam}` });
 
     const baseCost = deps.getItemCostINR(model.sku);
@@ -490,7 +493,11 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
     if (typeof sku !== "string" || !sku.trim()) {
       return res.status(400).json({ error: "sku is required" });
     }
-    const model = deps.getModels().find((m) => m.sku === sku.trim());
+    const needle = sku.trim();
+    const models = deps.getModels();
+    const model =
+      models.find((m) => m.sku === needle) ??
+      models.find((m) => m.sku.toLowerCase() === needle.toLowerCase());
     if (!model) return res.status(404).json({ error: `Unknown sku ${sku}` });
 
     const baseCost = deps.getItemCostINR(model.sku);
