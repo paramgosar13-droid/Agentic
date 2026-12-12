@@ -9,7 +9,9 @@ import {
 } from "../engines/adaptationengine.js";
 import { initWeightsTable, type SqlDb } from "./weights-repo.js";
 
-export const DEFAULT_DB_PATH = resolve(process.cwd(), "data", "agenticpay.db");
+export const DEFAULT_DB_PATH = process.env.DB_PATH?.trim()
+  ? resolve(process.cwd(), process.env.DB_PATH.trim())
+  : resolve(process.cwd(), "data", "agenticpay.db");
 
 export interface InventoryItemRecord {
   sku: string;

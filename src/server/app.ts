@@ -121,12 +121,15 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
   });
 
   app.get("/api/health", (_req, res) => {
+    const aiStatus = adaptionClient.getStatus();
     res.json({
       status: "ok",
       currency: "INR",
       businessName: db.getBusinessName(),
       skuCount: db.listInventoryItems().length,
-      aiConfigured: adaptionClient.isConfigured(),
+      aiConfigured: aiStatus.aiConfigured,
+      stackConfigured: aiStatus.stackConfigured,
+      adaptionModel: aiStatus.adaptionModel,
       timestamp: new Date().toISOString(),
     });
   });

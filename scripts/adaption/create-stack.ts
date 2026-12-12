@@ -6,19 +6,11 @@ net.setDefaultAutoSelectFamily(false);
 
 const ENV_PATH = resolve(process.cwd(), ".env");
 
-function loadDotEnv(): void {
-  if (!existsSync(ENV_PATH)) return;
-  for (const line of readFileSync(ENV_PATH, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const m = trimmed.match(/^([A-Z0-9_]+)\s*=\s*(.*)$/);
-    if (m && m[1] && !process.env[m[1]]) {
-      process.env[m[1]] = (m[2] ?? "").trim().replace(/^['"]|['"]$/g, "");
-    }
-  }
+try {
+  process.loadEnvFile(ENV_PATH);
+} catch {
+  // Optional .env when environment variables are already set
 }
-
-loadDotEnv();
 
 const API_KEY = process.env.ADAPTION_API_KEY?.trim();
 const BASE_URL = (process.env.ADAPTION_BASE_URL?.trim() || "https://api.prod.adaptionlabs.ai").replace(/\/$/, "");

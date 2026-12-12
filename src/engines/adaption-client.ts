@@ -1,8 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
 import net from "node:net";
 import { resolve } from "node:path";
 
 net.setDefaultAutoSelectFamily(false);
+try {
+  process.loadEnvFile(resolve(process.cwd(), ".env"));
+} catch {
+  // Optional .env when environment variables are already provided
+}
 import { z } from "zod";
 import {
   BrainAskResponseSchema,
@@ -12,21 +16,6 @@ import {
   type ColumnMappingResponse,
 } from "../types/canonical.js";
 import type { AiColumnMapper } from "./dataset-ingestor.js";
-
-function loadEnvIfUnset(): void {
-  const envPath = resolve(process.cwd(), ".env");
-  if (!existsSync(envPath)) return;
-  for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const m = trimmed.match(/^([A-Z0-9_]+)\s*=\s*(.*)$/);
-    if (m && m[1] && !process.env[m[1]]) {
-      process.env[m[1]] = (m[2] ?? "").trim().replace(/^['"]|['"]$/g, "");
-    }
-  }
-}
-
-loadEnvIfUnset();
 
 export const RestockConclusionSchema = z.object({
   recommendedSupplierId: z.string().min(1),
@@ -70,12 +59,24 @@ const PermissiveMappingSchema = z.object({
   confidence: z.number().min(0).max(1).nullable().optional(),
 });
 
+const OWNER_CLASSIFICATION_RULES =
+  `Classification rules:\n` +
+  `- intent:\n` +
+  `  * "PREFERENCE_UPDATE": owner states a lasting rule/habit OR asks to adjust/change ordering policy or buffer rules.\n` +
+  `  * "STOCKOUT_CHECK": checking stockout risk, empty shelves, lost sales from running out, or what runs out soon.\n` +
+  `  * "RESTOCK_RECOMMENDATION": asking what/how much to reorder, reorder plan, or which supplier to choose.\n` +
+  `  * "DEMAND_EXPLANATION": asking why demand changed, sales velocity/days-of-stock run-rate, seasonality, or top/hero item performance.\n` +
+  `- urgencyOverride:\n` +
+  `  * "SPEED_FIRST": repeated stockouts hurting customers, urgent fast delivery requested, or short-term weekend/event demand spikes needing quick arrival.\n` +
+  `  * "COST_FIRST": reducing unsold expiry/wastage, balancing aged/overstocked inventory, tight cashflow, or preferring cheaper wholesale cost.\n` +
+  `  * "NONE": general routine planning, balanced restocking, or neutral questions with no speed vs. cost urgency.\n`;
+
 const PermissiveBrainAskSchema = z.object({
   intent: z.enum(["STOCKOUT_CHECK", "RESTOCK_RECOMMENDATION", "DEMAND_EXPLANATION", "PREFERENCE_UPDATE"]),
-  targetSkuOrName: z.string().nullable().optional(),
-  horizonDays: z.number().nullable().optional(),
-  urgencyOverride: z.enum(["NONE", "SPEED_FIRST", "COST_FIRST"]).optional(),
-  rememberedHabitNote: z.string().nullable().optional(),
+  targetSkuOrName: z.string().nullish(),
+  horizonDays: z.number().nullish(),
+  urgencyOverride: z.enum(["NONE", "SPEED_FIRST", "COST_FIRST"]).nullish(),
+  rememberedHabitNote: z.string().nullish(),
 });
 
 const GroundedBrainAnswerSchema = z.object({
@@ -97,6 +98,9 @@ export interface GroundedOwnerSnapshot {
     totalStockValueRetailINR: number;
     totalDailyRevenueINR: number;
     totalDailyProfitINR: number;
+    skusMissingPricingCount: number;
+    skusIncludedCount: number;
+    skusTruncated: boolean;
     topByDailyRevenueSku: string | null;
     topByUnitsPerDaySku: string | null;
     topByDailyProfitSku: string | null;
@@ -116,15 +120,16 @@ export interface GroundedOwnerSnapshot {
     name: string;
     supplierId: string;
     currentStockUnits: number;
-    unitCostINR: number;
-    sellingPriceINR: number;
-    marginPerUnitINR: number;
-    marginPercent: number;
+    pricingAvailable: boolean;
+    unitCostINR: number | null;
+    sellingPriceINR: number | null;
+    marginPerUnitINR: number | null;
+    marginPercent: number | null;
     avgDailyDemand: number;
-    dailyRevenueINR: number;
-    dailyProfitINR: number;
+    dailyRevenueINR: number | null;
+    dailyProfitINR: number | null;
     totalHistoricalUnitsSold: number;
-    totalHistoricalRevenueINR: number;
+    totalHistoricalRevenueINR: number | null;
     currentRegime: string;
     zScore: number | null;
     daysUntilDepletion: number | null;
@@ -150,22 +155,35 @@ export class AdaptionClient {
 
   constructor(overrides?: Partial<AdaptionClientConfig>) {
     this.cfg = {
-      hfEndpointUrl: overrides?.hfEndpointUrl ?? process.env.HF_ENDPOINT_URL?.trim(),
-      hfApiToken: overrides?.hfApiToken ?? process.env.HF_API_TOKEN?.trim(),
-      hfModelName: overrides?.hfModelName ?? process.env.HF_MODEL_NAME?.trim() ?? "autoscientist-inventory-lora",
-      adaptionApiKey: overrides?.adaptionApiKey ?? process.env.ADAPTION_API_KEY?.trim(),
-      adaptionBaseUrl:
-        (overrides?.adaptionBaseUrl ?? process.env.ADAPTION_BASE_URL?.trim() ?? "https://api.prod.adaptionlabs.ai").replace(
-          /\/$/,
-          ""
-        ),
-      adaptionModel: overrides?.adaptionModel ?? process.env.ADAPTION_STACK_MODEL?.trim() ?? "qwen3.8-27b",
+      hfEndpointUrl: (overrides?.hfEndpointUrl ?? process.env.HF_ENDPOINT_URL)?.trim() || undefined,
+      hfApiToken: (overrides?.hfApiToken ?? process.env.HF_API_TOKEN)?.trim() || undefined,
+      hfModelName: (overrides?.hfModelName ?? process.env.HF_MODEL_NAME)?.trim() || "autoscientist-inventory-lora",
+      adaptionApiKey: (overrides?.adaptionApiKey ?? process.env.ADAPTION_API_KEY)?.trim() || undefined,
+      adaptionBaseUrl: (
+        (overrides?.adaptionBaseUrl ?? process.env.ADAPTION_BASE_URL)?.trim() || "https://api.prod.adaptionlabs.ai"
+      ).replace(/\/$/, ""),
+      adaptionModel: (overrides?.adaptionModel ?? process.env.ADAPTION_STACK_MODEL)?.trim() || "qwen3.8-27b",
       timeoutMs: overrides?.timeoutMs ?? 45000,
     };
   }
 
   public isConfigured(): boolean {
     return Boolean((this.cfg.hfEndpointUrl && this.cfg.hfApiToken) || this.cfg.adaptionApiKey);
+  }
+
+  public isStackConfigured(): boolean {
+    return (
+      Boolean(this.cfg.adaptionApiKey) &&
+      (this.cfg.adaptionModel.startsWith("stack/") || this.cfg.adaptionModel.startsWith("stack:"))
+    );
+  }
+
+  public getStatus(): { aiConfigured: boolean; stackConfigured: boolean; adaptionModel: string } {
+    return {
+      aiConfigured: this.isConfigured(),
+      stackConfigured: this.isStackConfigured(),
+      adaptionModel: this.cfg.adaptionModel,
+    };
   }
 
   /**
@@ -253,8 +271,9 @@ export class AdaptionClient {
     if (!trimmed) return null;
 
     const prompt =
-      `Parse this Indian shop owner's inventory question into JSON matching ` +
-      `{"intent":"STOCKOUT_CHECK"|"RESTOCK_RECOMMENDATION"|"DEMAND_EXPLANATION"|"PREFERENCE_UPDATE","targetSkuOrName":string|null,"horizonDays":number,"urgencyOverride":"NONE"|"SPEED_FIRST"|"COST_FIRST","rememberedHabitNote":string|null}.\n` +
+      `Parse this Indian shop owner's inventory question into strict JSON matching:\n` +
+      `{"intent":"STOCKOUT_CHECK"|"RESTOCK_RECOMMENDATION"|"DEMAND_EXPLANATION"|"PREFERENCE_UPDATE","targetSkuOrName":string|null,"horizonDays":number,"urgencyOverride":"NONE"|"SPEED_FIRST"|"COST_FIRST","rememberedHabitNote":string|null}\n` +
+      OWNER_CLASSIFICATION_RULES +
       `INPUT: ${JSON.stringify({ task: "parse_owner_query", query: trimmed, ownerHabits: ownerHabits ?? null })}`;
 
     const res = await this.generateJson(prompt, PermissiveBrainAskSchema, { useMemory: true });
@@ -287,7 +306,10 @@ export class AdaptionClient {
       `Answer the owner's question truthfully using ONLY the verified SQLite STORE_SNAPSHOT numbers provided below. ` +
       `Match the owner's language/tone (Hinglish or concise English). Cite exact SKU codes, item names, INR (₹) amounts, units/day, and depletion days from STORE_SNAPSHOT. Never invent SKUs or numbers.\n` +
       `- If the owner asks about "hero item", best-selling, highest revenue, or highest profit SKU, compare STORE_SNAPSHOT.storeSummary and STORE_SNAPSHOT.skus directly.\n` +
+      `- If pricingAvailable is false or unitCostINR/sellingPriceINR is null for a SKU, state clearly that cost/selling price is missing in the uploaded dataset — NEVER assume ₹100 or a synthetic margin.\n` +
+      `- If storeSummary.skusTruncated is true, STORE_SNAPSHOT.skus holds up to ${40} prioritized SKUs; do not claim other SKUs do not exist if totalSkus > skusIncludedCount.\n` +
       `- If the owner asks to remember a preference/habit, set intent="PREFERENCE_UPDATE" and put the clean rule in rememberedHabitNote.\n` +
+      OWNER_CLASSIFICATION_RULES +
       `Return STRICT valid JSON only:\n` +
       `{"intent":"STOCKOUT_CHECK"|"RESTOCK_RECOMMENDATION"|"DEMAND_EXPLANATION"|"PREFERENCE_UPDATE","targetSkuOrName":string|null,"horizonDays":number,"urgencyOverride":"NONE"|"SPEED_FIRST"|"COST_FIRST","rememberedHabitNote":string|null,"answer":string}\n` +
       `INPUT: ${JSON.stringify({

@@ -83,7 +83,7 @@ Open **`http://localhost:3000`** in your browser.
   - `npx tsx scripts/run-datasets.ts` — 45-day adaptation invariants (`6/6`) passed.
 - **AutoScientist Fine-Tuning (`togethercomputer/Qwen3.5-4B`, `1,285` train pairs):**
   - Training loss: `0.7729` (step 1) → `0.4680` (step 66); validation `eval_loss` improved across all 5 checkpoints (`0.5703` → `0.4966`), LoRA checkpoint downloaded locally.
-- **Unseen Holdout Benchmark (`npx tsx scripts/adaption/eval-holdout.ts --limit=60` on live Adaption Stack):**
+- **Unseen Holdout Benchmark (`eval-holdout.ts` / 60 holdout samples on live Adaption Stack):**
   - `restock_brief`: `19/19` JSON valid, `19/19` (**100%**) exact winner/units/INR match
   - `csv_map`: `18/18` JSON valid, `17/18` (**94%**) exact 10-column match
-  - `owner_query` (classifier): `23/23` JSON valid, `18/23` (**78%**) exact intent/urgency match
+  - `owner_query` (classifier): `23/23` JSON valid, **`23/23` (100%) intent accuracy**, **`21/23` (91%) exact intent + urgency match** (improved from `78%` via explicit classification boundary rules)

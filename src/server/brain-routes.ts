@@ -66,36 +66,76 @@ function saveHabit(db: SqlDb, note: string): void {
   db.prepare(`INSERT INTO owner_habits (note, created_at) VALUES (?, ?)`).run(clean, new Date().toISOString());
 }
 
-/** Option A built-in competing Indian wholesale quotes derived from SKU baseline. */
-export function buildDefaultIndianQuotes(baseCostINR: number, baseLeadDays: number): SupplierQuote[] {
-  const cost = Math.max(10, Math.round(baseCostINR));
-  const lead = Math.max(2, Math.round(baseLeadDays));
-  return [
+/**
+ * Build competing Indian wholesale quotes starting from the SKU's actual CSV supplierId
+ * (exact CSV unitCostINR & leadTimeDays) plus budget/express alternatives.
+ * Returns [] when SKU cost is missing/zero.
+ */
+export function buildDefaultIndianQuotes(
+  baseCostINR: number | null | undefined,
+  baseLeadDays: number,
+  primarySupplierId?: string | null
+): SupplierQuote[] {
+  if (baseCostINR === null || baseCostINR === undefined || !Number.isFinite(baseCostINR) || baseCostINR <= 0) {
+    return [];
+  }
+  const cost = round2(baseCostINR);
+  const exactLead = Math.max(1, Math.round(baseLeadDays || 5));
+  const rawId = primarySupplierId?.trim();
+  const hasRealCsvSupplier = Boolean(rawId && rawId !== "DEFAULT-SUPPLIER");
+  const primaryId = hasRealCsvSupplier ? rawId! : "SUP-BAL";
+  const primaryName = hasRealCsvSupplier ? `${rawId!} (CSV Supplier)` : "TrustedTraders India";
+
+  const quotes: SupplierQuote[] = [
     {
-      supplierId: "SUP-CHEAP",
-      name: "BudgetMart Wholesale",
-      unitCostINR: Math.round(cost * 0.88),
-      leadTimeDays: lead + 5,
-      reliabilityRating: 0.84,
-    },
-    {
-      supplierId: "SUP-BAL",
-      name: "TrustedTraders India",
+      supplierId: primaryId,
+      name: primaryName,
       unitCostINR: cost,
-      leadTimeDays: lead + 1,
-      reliabilityRating: 0.96,
-    },
-    {
-      supplierId: "SUP-FAST",
-      name: "QuickSupply Express",
-      unitCostINR: Math.round(cost * 1.12),
-      leadTimeDays: 1,
-      reliabilityRating: 0.95,
+      leadTimeDays: exactLead,
+      reliabilityRating: 0.94,
     },
   ];
+
+  if (primaryId !== "SUP-CHEAP") {
+    quotes.push({
+      supplierId: "SUP-CHEAP",
+      name: "BudgetMart Wholesale",
+      unitCostINR: round2(cost * 0.88),
+      leadTimeDays: exactLead + 5,
+      reliabilityRating: 0.84,
+    });
+  }
+
+  if (primaryId !== "SUP-FAST") {
+    quotes.push({
+      supplierId: "SUP-FAST",
+      name: "QuickSupply Express",
+      unitCostINR: round2(cost * 1.12),
+      leadTimeDays: 1,
+      reliabilityRating: 0.96,
+    });
+  }
+
+  return quotes;
 }
 
-function buildStoreSnapshot(deps: BrainRoutesDeps): {
+function scoreSkuForQuery(sku: string, name: string, query?: string): number {
+  const q = (query ?? "").trim().toLowerCase();
+  if (!q) return 0;
+  let score = 0;
+  const skuLow = sku.toLowerCase();
+  const nameLow = name.toLowerCase();
+  if (q.includes(skuLow)) score += 100;
+  if (nameLow.length >= 3 && q.includes(nameLow)) score += 80;
+  const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+  const hay = `${skuLow} ${nameLow}`;
+  for (const tok of tokens) {
+    if (hay.includes(tok)) score += 10;
+  }
+  return score;
+}
+
+function buildStoreSnapshot(deps: BrainRoutesDeps, ownerQuery?: string): {
   snapshot: GroundedOwnerSnapshot;
   models: AdaptationModel[];
   alerts: ReturnType<typeof buildAlerts>;
@@ -119,27 +159,40 @@ function buildStoreSnapshot(deps: BrainRoutesDeps): {
   let totalStockValueRetailINR = 0;
   let totalDailyRevenueINR = 0;
   let totalDailyProfitINR = 0;
+  let skusMissingPricingCount = 0;
 
   const urgentSet = new Set(alerts.urgentSkus.map((u) => u.sku));
 
   const enrichedSkus = models.map((m) => {
     const item = itemBySku.get(m.sku);
-    const unitCostINR = item?.unitCostINR ?? deps.getItemCostINR(m.sku) ?? 100;
-    const sellingPriceINR = item?.sellingPriceINR ?? Math.round(unitCostINR / 0.7);
-    const marginPerUnitINR = round2(sellingPriceINR - unitCostINR);
-    const marginPercent = sellingPriceINR > 0 ? round2((marginPerUnitINR / sellingPriceINR) * 100) : 0;
+    const rawCost = item?.unitCostINR ?? deps.getItemCostINR(m.sku);
+    const unitCostINR =
+      rawCost !== null && rawCost !== undefined && Number.isFinite(rawCost) && rawCost > 0 ? round2(rawCost) : null;
+    const rawPrice = item?.sellingPriceINR;
+    const sellingPriceINR =
+      rawPrice !== null && rawPrice !== undefined && Number.isFinite(rawPrice) && rawPrice > 0 ? round2(rawPrice) : null;
+    const pricingAvailable = unitCostINR !== null && sellingPriceINR !== null;
+
+    if (!pricingAvailable) {
+      skusMissingPricingCount++;
+    }
+
+    const marginPerUnitINR = pricingAvailable ? round2(sellingPriceINR - unitCostINR) : null;
+    const marginPercent =
+      pricingAvailable && sellingPriceINR > 0 ? round2(((sellingPriceINR - unitCostINR) / sellingPriceINR) * 100) : null;
 
     const avgDailyDemand = round2(m.avgDailyDemand);
-    const dailyRevenueINR = round2(avgDailyDemand * sellingPriceINR);
-    const dailyProfitINR = round2(avgDailyDemand * marginPerUnitINR);
+    const dailyRevenueINR = sellingPriceINR !== null ? round2(avgDailyDemand * sellingPriceINR) : null;
+    const dailyProfitINR = marginPerUnitINR !== null ? round2(avgDailyDemand * marginPerUnitINR) : null;
 
     const totalHistoricalUnitsSold = round2(totalSoldBySku.get(m.sku) ?? 0);
-    const totalHistoricalRevenueINR = round2(totalHistoricalUnitsSold * sellingPriceINR);
+    const totalHistoricalRevenueINR =
+      sellingPriceINR !== null ? round2(totalHistoricalUnitsSold * sellingPriceINR) : null;
 
-    totalStockValueCostINR += m.currentStockUnits * unitCostINR;
-    totalStockValueRetailINR += m.currentStockUnits * sellingPriceINR;
-    totalDailyRevenueINR += dailyRevenueINR;
-    totalDailyProfitINR += dailyProfitINR;
+    if (unitCostINR !== null) totalStockValueCostINR += m.currentStockUnits * unitCostINR;
+    if (sellingPriceINR !== null) totalStockValueRetailINR += m.currentStockUnits * sellingPriceINR;
+    if (dailyRevenueINR !== null) totalDailyRevenueINR += dailyRevenueINR;
+    if (dailyProfitINR !== null) totalDailyProfitINR += dailyProfitINR;
 
     let peakWeekday: string | null = null;
     let slowestWeekday: string | null = null;
@@ -155,19 +208,23 @@ function buildStoreSnapshot(deps: BrainRoutesDeps): {
     }
 
     let restockOptions: GroundedOwnerSnapshot["skus"][number]["restockOptions"] = null;
-    if (m.recommendedOrderUnits > 0) {
-      const quotes = buildDefaultIndianQuotes(unitCostINR, m.leadTimeDays);
-      const rec = buildRecommendation(m, quotes, weights);
-      const cheap = rec.rankedSuppliers.find((s) => s.supplierId === "SUP-CHEAP") ?? rec.rankedSuppliers[0]!;
-      const fast = rec.rankedSuppliers.find((s) => s.supplierId === "SUP-FAST") ?? rec.rankedSuppliers[0]!;
-      restockOptions = {
-        recommendedSupplier: rec.recommendedOrder.supplierName,
-        estimatedTotalINR: rec.recommendedOrder.estimatedCost,
-        fastestSupplier: `${fast.name} (${fast.supplierId}, ${fast.leadTimeDays}d)`,
-        fastestTotalINR: round2(fast.totalCostINR),
-        cheapestSupplier: `${cheap.name} (${cheap.supplierId}, ${cheap.leadTimeDays}d)`,
-        cheapestTotalINR: round2(cheap.totalCostINR),
-      };
+    if (m.recommendedOrderUnits > 0 && unitCostINR !== null) {
+      const quotes = buildDefaultIndianQuotes(unitCostINR, m.leadTimeDays, m.supplierId);
+      if (quotes.length > 0) {
+        const rec = buildRecommendation(m, quotes, weights);
+        const byCost = [...rec.rankedSuppliers].sort((a, b) => a.unitCostINR - b.unitCostINR);
+        const bySpeed = [...rec.rankedSuppliers].sort((a, b) => a.leadTimeDays - b.leadTimeDays || a.unitCostINR - b.unitCostINR);
+        const cheap = byCost[0]!;
+        const fast = bySpeed[0]!;
+        restockOptions = {
+          recommendedSupplier: rec.recommendedOrder.supplierName,
+          estimatedTotalINR: rec.recommendedOrder.estimatedCost,
+          fastestSupplier: `${fast.name} (${fast.supplierId}, ${fast.leadTimeDays}d)`,
+          fastestTotalINR: round2(fast.totalCostINR),
+          cheapestSupplier: `${cheap.name} (${cheap.supplierId}, ${cheap.leadTimeDays}d)`,
+          cheapestTotalINR: round2(cheap.totalCostINR),
+        };
+      }
     }
 
     return {
@@ -175,8 +232,9 @@ function buildStoreSnapshot(deps: BrainRoutesDeps): {
       name: m.name,
       supplierId: m.supplierId,
       currentStockUnits: m.currentStockUnits,
-      unitCostINR: round2(unitCostINR),
-      sellingPriceINR: round2(sellingPriceINR),
+      pricingAvailable,
+      unitCostINR,
+      sellingPriceINR,
       marginPerUnitINR,
       marginPercent,
       avgDailyDemand,
@@ -219,8 +277,10 @@ function buildStoreSnapshot(deps: BrainRoutesDeps): {
 
   const sortedForContext = [...enrichedSkus]
     .sort((a, b) => {
+      const qDiff = scoreSkuForQuery(b.sku, b.name, ownerQuery) - scoreSkuForQuery(a.sku, a.name, ownerQuery);
+      if (qDiff !== 0) return qDiff;
       const urgDiff = Number(urgentSet.has(b.sku)) - Number(urgentSet.has(a.sku));
-      return urgDiff !== 0 ? urgDiff : b.dailyRevenueINR - a.dailyRevenueINR;
+      return urgDiff !== 0 ? urgDiff : (b.dailyRevenueINR ?? 0) - (a.dailyRevenueINR ?? 0);
     })
     .slice(0, 40);
 
@@ -235,9 +295,12 @@ function buildStoreSnapshot(deps: BrainRoutesDeps): {
         totalStockValueRetailINR: round2(totalStockValueRetailINR),
         totalDailyRevenueINR: round2(totalDailyRevenueINR),
         totalDailyProfitINR: round2(totalDailyProfitINR),
+        skusMissingPricingCount,
+        skusIncludedCount: sortedForContext.length,
+        skusTruncated: enrichedSkus.length > sortedForContext.length,
         topByDailyRevenueSku: pickTopLabel(
           enrichedSkus,
-          (s) => s.dailyRevenueINR,
+          (s) => s.dailyRevenueINR ?? 0,
           (s) => `${s.sku} (${s.name}, ₹${s.dailyRevenueINR}/day)`
         ),
         topByUnitsPerDaySku: pickTopLabel(
@@ -247,17 +310,17 @@ function buildStoreSnapshot(deps: BrainRoutesDeps): {
         ),
         topByDailyProfitSku: pickTopLabel(
           enrichedSkus,
-          (s) => s.dailyProfitINR,
+          (s) => s.dailyProfitINR ?? 0,
           (s) => `${s.sku} (${s.name}, ₹${s.dailyProfitINR}/day profit)`
         ),
         topByMarginPercentSku: pickTopLabel(
           enrichedSkus,
-          (s) => s.marginPercent,
+          (s) => s.marginPercent ?? 0,
           (s) => `${s.sku} (${s.name}, ${s.marginPercent}% margin / ₹${s.marginPerUnitINR})`
         ),
         topByHistoricalRevenueSku: pickTopLabel(
           enrichedSkus,
-          (s) => s.totalHistoricalRevenueINR,
+          (s) => s.totalHistoricalRevenueINR ?? 0,
           (s) => `${s.sku} (${s.name}, ₹${s.totalHistoricalRevenueINR} over ${s.totalHistoricalUnitsSold} units)`
         ),
         fastestDepletingSku,
@@ -353,7 +416,7 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
     }
 
     const { query, ownerHabits } = parsedReq.data;
-    const { snapshot, models, alerts, weights } = buildStoreSnapshot(deps);
+    const { snapshot, models, alerts, weights } = buildStoreSnapshot(deps, query);
 
     const aiParsed = await adaptionClient.answerOwnerQuery(query, snapshot, ownerHabits);
     if (!aiParsed || !aiParsed.answer) {
@@ -378,8 +441,8 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
         null;
       if (m) {
         const appliedWeights = applyUrgencyWeights(weights, aiParsed.urgencyOverride);
-        const baseCost = deps.getItemCostINR(m.sku) ?? 100;
-        const rec = buildRecommendation(m, buildDefaultIndianQuotes(baseCost, m.leadTimeDays), appliedWeights);
+        const baseCost = deps.getItemCostINR(m.sku);
+        const rec = buildRecommendation(m, buildDefaultIndianQuotes(baseCost, m.leadTimeDays, m.supplierId), appliedWeights);
         data = { recommendation: rec, storeSummary: snapshot.storeSummary };
       }
     } else if (aiParsed.intent === "STOCKOUT_CHECK") {
@@ -403,6 +466,25 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
     });
   });
 
+  app.get("/api/restock/quotes/:sku", (req, res) => {
+    const skuParam = String(req.params?.sku ?? "").trim();
+    if (!skuParam) {
+      return res.status(400).json({ error: "sku parameter is required" });
+    }
+    const model = deps.getModels().find((m) => m.sku === skuParam);
+    if (!model) return res.status(404).json({ error: `Unknown sku ${skuParam}` });
+
+    const baseCost = deps.getItemCostINR(model.sku);
+    const quotes = buildDefaultIndianQuotes(baseCost, model.leadTimeDays, model.supplierId);
+    res.json({
+      sku: model.sku,
+      supplierId: model.supplierId,
+      unitCostINR: baseCost !== null && baseCost > 0 ? round2(baseCost) : null,
+      leadTimeDays: model.leadTimeDays,
+      quotes,
+    });
+  });
+
   app.post("/api/restock/explain", async (req, res) => {
     const { sku, quotes } = req.body ?? {};
     if (typeof sku !== "string" || !sku.trim()) {
@@ -411,11 +493,11 @@ export function registerBrainRoutes(app: AppLike, deps: BrainRoutesDeps): void {
     const model = deps.getModels().find((m) => m.sku === sku.trim());
     if (!model) return res.status(404).json({ error: `Unknown sku ${sku}` });
 
-    const baseCost = deps.getItemCostINR(model.sku) ?? 100;
+    const baseCost = deps.getItemCostINR(model.sku);
     const candidateQuotes =
       Array.isArray(quotes) && quotes.length > 0
         ? (quotes as SupplierQuote[])
-        : buildDefaultIndianQuotes(baseCost, model.leadTimeDays);
+        : buildDefaultIndianQuotes(baseCost, model.leadTimeDays, model.supplierId);
 
     const rec = buildRecommendation(model, candidateQuotes, getStoredWeights(deps.db));
     const aiBrief = await enrichWithAIBriefing(model, rec);

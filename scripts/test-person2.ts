@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import type { AddressInfo } from "node:net";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AppDatabase } from "../src/db/database.js";
@@ -489,7 +489,15 @@ async function main(): Promise<void> {
     const spawnArgs = existsSync(distEntry)
       ? [distEntry]
       : ["--import", import.meta.resolve("tsx"), resolve(process.cwd(), "src/server/index.ts")];
-    const bootPort = 39871;
+    const bootPort = await new Promise<number>((resolvePort, rejectPort) => {
+      const probe = createServer();
+      probe.once("error", rejectPort);
+      probe.listen(0, "127.0.0.1", () => {
+        const addr = probe.address() as AddressInfo;
+        const port = addr.port;
+        probe.close(() => resolvePort(port));
+      });
+    });
     const child = spawn(process.execPath, spawnArgs, {
       cwd: tempDir,
       env: { ...process.env, PORT: String(bootPort) },
