@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: vyapar-ledger
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ADAPTION_BASE_URL
+        value: https://api.prod.adaptionlabs.ai
+      - key: ADAPTION_STACK_MODEL
+        value: stack/smart-inventory-brain
+      - key: ADAPTION_API_KEY
+        sync: false
