@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vyapar Ledger — Smart Inventory &amp; Owner's Second Brain</title>
+  <title>Vyapar Ledger: Smart Inventory &amp; Owner's Second Brain</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -157,7 +157,7 @@
     }
 
     .telemetry-value.is-ai {
-      color: var(--green-deep);
+      color: #466d5a;
     }
 
     .telemetry-value.is-offline {
@@ -311,6 +311,21 @@
     .ledger-band {
       padding-block: 1.25rem;
       border-block-end: 1px solid var(--rule);
+    }
+
+    #panel-upload .panel-lead {
+      padding-block-end: 0;
+      border-block-end: none;
+      margin-block-end: 0.75rem;
+    }
+
+    #panel-upload .panel-lead + .ledger-band {
+      padding-block-start: 0.35rem;
+    }
+
+    #panel-upload .ledger-band[aria-label="Active Ledger Overview"] {
+      padding-block: 1.25rem;
+      border-block-end: none;
     }
 
     .ledger-band-title {
@@ -1103,7 +1118,6 @@
   <header class="masthead">
     <div class="masthead-inner">
       <div class="brand-block">
-        <p class="eyebrow">Autonomous Smart Inventory &amp; Dual-Adaptation Ledger</p>
         <h1 id="store-heading">Vyapar Ledger</h1>
       </div>
 
@@ -1130,7 +1144,7 @@
   <nav class="tabbar-wrap" aria-label="Workspace stages">
     <div class="tablist" role="tablist" aria-label="Smart Inventory Stages">
       <button type="button" role="tab" id="tab-upload" aria-selected="true" tabindex="0">
-        <span class="tab-num">01</span> Upload &amp; AI Map
+        <span class="tab-num">01</span> Upload Dataset
       </button>
       <button type="button" role="tab" id="tab-demand" aria-selected="false" tabindex="-1">
         <span class="tab-num">02</span> Demand &amp; Seasonality
@@ -1139,7 +1153,7 @@
         <span class="tab-num">03</span> Restock &amp; Weights
       </button>
       <button type="button" role="tab" id="tab-brain" aria-selected="false" tabindex="-1">
-        <span class="tab-num">04</span> Owner's Second Brain
+        <span class="tab-num">04</span> Ask Away
       </button>
     </div>
   </nav>
@@ -1151,36 +1165,17 @@
     <section role="tabpanel" id="panel-upload" aria-labelledby="tab-upload">
       <div class="panel-body">
         <div class="panel-lead">
-          <div>
-            <h2>Upload &amp; Canonical Column Map</h2>
-            <p>Normalize messy CSV or JSON exports into the 10-field INR standard using deterministic aliases and Adaption AI.</p>
-          </div>
-        </div>
-
-        <div class="ledger-band" aria-label="Active Ledger Overview">
-          <h3 class="ledger-band-title">Current Store Snapshot</h3>
-          <div class="split-columns" id="step1-overview">
-            <div>
-              <div class="metric-line"><span>Loaded Store</span><strong id="ov-store">None yet</strong></div>
-              <div class="metric-line"><span>Inventory Items in SQLite</span><strong id="ov-items">0</strong></div>
-              <div class="metric-line"><span>Currency Enforcement</span><strong>INR (&#8377;) Only</strong></div>
-            </div>
-            <div>
-              <div class="metric-line"><span>Cost Weight</span><strong id="ov-w-cost">&mdash;</strong></div>
-              <div class="metric-line"><span>Speed Weight</span><strong id="ov-w-speed">&mdash;</strong></div>
-              <div class="metric-line"><span>Reliability Weight</span><strong id="ov-w-rel">&mdash;</strong></div>
-            </div>
-          </div>
+          <h2>Upload Dataset</h2>
         </div>
 
         <div class="ledger-band">
-          <h3 class="ledger-band-title" id="upload-form-title">Step 1 &mdash; Load Dataset or Pick a Built-In Sample</h3>
+          <h3 class="ledger-band-title" id="upload-form-title">Load Dataset</h3>
 
           <div class="sample-bar" aria-label="Sample datasets">
             <span class="sample-bar-label">Quick Sample:</span>
-            <button type="button" class="btn-ledger" data-sample="a">Dataset A &mdash; Clean Caf&eacute; (45d)</button>
-            <button type="button" class="btn-ledger" data-sample="b">Dataset B &mdash; Messy Hinglish</button>
-            <button type="button" class="btn-ledger" data-sample="c">Dataset C &mdash; Sparse / Partial</button>
+            <button type="button" class="btn-ledger" data-sample="a">Dataset A &mdash; Cafe</button>
+            <button type="button" class="btn-ledger" data-sample="b">Dataset B &mdash; Hinglish</button>
+            <button type="button" class="btn-ledger" data-sample="c">Dataset C &mdash; Sparse Dataset</button>
           </div>
 
           <form id="upload-form" aria-labelledby="upload-form-title">
@@ -1207,56 +1202,55 @@
               <div class="radio-row">
                 <label class="radio-choice">
                   <input type="radio" name="importMode" value="replace" checked>
-                  <span>Replace existing store inventory (clean slate)</span>
+                  <span>Replace existing store</span>
                 </label>
                 <label class="radio-choice">
                   <input type="radio" name="importMode" value="merge">
-                  <span>Merge into existing store items (updates matching SKU/date totals)</span>
+                  <span>Add to existing store</span>
                 </label>
               </div>
             </fieldset>
 
             <div class="action-row">
-              <button type="submit" id="btn-preview" class="btn-ledger is-primary">Preview &amp; Map Columns</button>
+              <button type="submit" id="btn-preview" class="btn-ledger is-primary">Preview Dataset</button>
               <button type="button" id="btn-clear-form" class="btn-ledger">Clear Input</button>
             </div>
           </form>
         </div>
 
         <div class="ledger-band" id="preview-band" hidden>
-          <h3 class="ledger-band-title">Step 2 &mdash; AI Mapping Inspection &amp; Overrides</h3>
+          <h3 class="ledger-band-title">Cleaned Dataset & Adjustments</h3>
 
           <div class="split-columns" id="preview-telemetry">
             <div>
-              <div class="metric-line"><span>Mapping Engine</span><strong id="pv-engine">&mdash;</strong></div>
+              <div class="metric-line"><span>Mapped Using</span><strong id="pv-engine">&mdash;</strong></div>
               <div class="metric-line"><span>Source Format</span><strong id="pv-format">&mdash;</strong></div>
               <div class="metric-line"><span>Detected Date Style</span><strong id="pv-datefmt">&mdash;</strong></div>
             </div>
             <div>
               <div class="metric-line"><span>Total Parsed Rows</span><strong id="pv-rows">0</strong></div>
               <div class="metric-line"><span>Unmapped Extra Headers</span><strong id="pv-unmapped">0</strong></div>
-              <div class="metric-line"><span>Target Currency</span><strong id="pv-currency">INR (&#8377;)</strong></div>
             </div>
           </div>
 
           <div class="warning-band" id="preview-warnings" hidden>
-            <strong>Normalization &amp; Edge-Case Warnings</strong>
+            <strong>Warnings</strong>
             <ul id="preview-warnings-list"></ul>
           </div>
 
           <div style="margin-block-start: 1.25rem;">
-            <h4 class="ledger-band-title">10 Canonical INR Fields (Adjust Any Mapping Override)</h4>
+            <h4 class="ledger-band-title">Adjustments</h4>
             <div class="mapping-list" id="mapping-grid"></div>
           </div>
 
           <div class="action-row" style="margin-block-end: 1.25rem;">
-            <button type="button" id="btn-repreview" class="btn-ledger">Re-Preview with Overrides</button>
-            <button type="button" id="btn-confirm-import" class="btn-ledger is-primary">Confirm &amp; Load into SQLite</button>
+            <button type="button" id="btn-repreview" class="btn-ledger">Re-Preview with Adjustments</button>
+            <button type="button" id="btn-confirm-import" class="btn-ledger is-primary">Confirm</button>
           </div>
 
           <div tabindex="0" role="region" aria-labelledby="sample-table-caption" class="table-wrapper">
             <table class="ledger-table">
-              <caption id="sample-table-caption">Normalized INR Preview Rows (First 5 Records)</caption>
+              <caption id="sample-table-caption">Preview First 5 Records</caption>
               <thead>
                 <tr>
                   <th scope="col">SKU</th>
@@ -1290,6 +1284,22 @@
           </div>
           <div class="action-row" style="margin-block-start: 1rem;">
             <button type="button" id="btn-goto-demand" class="btn-ledger is-primary">Inspect Demand &amp; Seasonality &rarr;</button>
+          </div>
+        </div>
+
+        <div class="ledger-band" id="current-store-band" aria-label="Active Ledger Overview" hidden>
+          <h3 class="ledger-band-title">Current Store</h3>
+          <div class="split-columns" id="step1-overview">
+            <div>
+              <div class="metric-line"><span>Loaded Store</span><strong id="ov-store">None yet</strong></div>
+              <div class="metric-line"><span>Number of Items in Database</span><strong id="ov-items">0</strong></div>
+              <div class="metric-line"><span>Currency</span><strong>INR (&#8377;) Only</strong></div>
+            </div>
+            <div>
+              <div class="metric-line"><span>Cost Importance</span><strong id="ov-w-cost">&mdash;</strong></div>
+              <div class="metric-line"><span>Speed Importance</span><strong id="ov-w-speed">&mdash;</strong></div>
+              <div class="metric-line"><span>Reliability Importance</span><strong id="ov-w-rel">&mdash;</strong></div>
+            </div>
           </div>
         </div>
       </div>
@@ -1746,8 +1756,6 @@
         const health = await healthRes.json();
         const weights = await weightsRes.json();
 
-        const storeName = health.businessName || "Vyapar Ledger";
-        document.getElementById("store-heading").textContent = storeName;
         document.getElementById("hud-skus").textContent = String(health.skuCount ?? 0);
 
         const aiEl = document.getElementById("hud-ai");
@@ -1787,7 +1795,7 @@
           if (typeof currentQuotes !== "undefined") currentQuotes = [];
           lastPreviewPayload = null;
 
-          ["preview-band", "import-result-band", "restock-result-band", "sale-feedback", "brain-error-banner"].forEach((id) => {
+          ["preview-band", "import-result-band", "current-store-band", "restock-result-band", "sale-feedback", "brain-error-banner"].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.hidden = true;
           });
@@ -2013,7 +2021,7 @@
         renderPreviewTable(data.sampleMappedRows);
 
         document.getElementById("preview-band").hidden = false;
-        document.getElementById("import-result-band").hidden = true;
+        setImportSummaryVisible(false);
         showStatus(
           "Preview ready: " +
           (data.totalRows ?? 0) +
@@ -2026,6 +2034,11 @@
       } finally {
         setUploadBusy(false);
       }
+    }
+
+    function setImportSummaryVisible(visible) {
+      document.getElementById("import-result-band").hidden = !visible;
+      document.getElementById("current-store-band").hidden = !visible;
     }
 
     async function runImport() {
@@ -2068,7 +2081,7 @@
         document.getElementById("imp-items").textContent = String(data.itemsImported ?? 0);
         document.getElementById("imp-sales").textContent = String(data.salesRowsImported ?? 0);
         document.getElementById("imp-id").textContent = data.importId || "saved";
-        document.getElementById("import-result-band").hidden = false;
+        setImportSummaryVisible(true);
         if (replaceExisting) {
           if (typeof selectedDemandSku !== "undefined") selectedDemandSku = null;
           if (typeof selectedRestockSku !== "undefined") selectedRestockSku = null;
@@ -2122,7 +2135,7 @@
           document.getElementById("input-business-name").value = data.businessName || "Sample Store";
           document.getElementById("input-raw-data").value = data.csvText || "";
           document.getElementById("preview-band").hidden = true;
-          document.getElementById("import-result-band").hidden = true;
+          setImportSummaryVisible(false);
           showStatus("Loaded " + (data.label || "sample") + ". Click Preview & Map Columns next.");
         } catch {
           showStatus("Failed to load sample dataset.");
@@ -2140,13 +2153,13 @@
         document.getElementById("input-business-name").value = base;
       }
       document.getElementById("preview-band").hidden = true;
-      document.getElementById("import-result-band").hidden = true;
+      setImportSummaryVisible(false);
       showStatus("Loaded file " + file.name + " (" + text.length + " chars). Click Preview & Map Columns.");
     });
 
     document.getElementById("input-raw-data").addEventListener("input", () => {
       document.getElementById("preview-band").hidden = true;
-      document.getElementById("import-result-band").hidden = true;
+      setImportSummaryVisible(false);
       document.getElementById("mapping-grid").textContent = "";
       lastPreviewPayload = null;
     });
@@ -2169,7 +2182,7 @@
       document.getElementById("input-raw-data").value = "";
       document.getElementById("input-file").value = "";
       document.getElementById("preview-band").hidden = true;
-      document.getElementById("import-result-band").hidden = true;
+      setImportSummaryVisible(false);
       document.getElementById("mapping-grid").textContent = "";
       lastPreviewPayload = null;
       showStatus("Upload input cleared.");
