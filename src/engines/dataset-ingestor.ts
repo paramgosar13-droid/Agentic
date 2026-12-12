@@ -254,10 +254,21 @@ function parseRawInput(options: DatasetIngestOptions): ParsedInput {
     throw new IngestorError("CSV must contain a header row and at least one data row.");
   }
 
-  const headers = nonEmptyRows[0]!.map((h) => h.replace(/^\uFEFF/, "").trim());
-  if (headers.some((h) => h === "")) {
+  const rawHeaders = nonEmptyRows[0]!.map((h) => h.replace(/^\uFEFF/, "").trim());
+  if (rawHeaders.some((h) => h === "")) {
     throw new IngestorError("CSV header row contains an empty column name.");
   }
+
+  const warnings: string[] = [];
+  const headerCounts = new Map<string, number>();
+  const headers = rawHeaders.map((h) => {
+    const count = (headerCounts.get(h) ?? 0) + 1;
+    headerCounts.set(h, count);
+    if (count === 1) return h;
+    const renamed = `${h} (${count})`;
+    warnings.push(`Disambiguated duplicate CSV column "${h}" as "${renamed}".`);
+    return renamed;
+  });
 
   const rawRows: Record<string, unknown>[] = [];
   for (const cells of nonEmptyRows.slice(1)) {
@@ -268,7 +279,6 @@ function parseRawInput(options: DatasetIngestOptions): ParsedInput {
     rawRows.push(obj);
   }
 
-  const warnings: string[] = [];
   if (blankCount > 0) {
     warnings.push(`Skipped ${blankCount} blank row(s).`);
   }
@@ -732,17 +742,18 @@ export class DatasetIngestorEngine {
         };
         bySku.set(row.sku, acc);
       } else if (row.saleDate >= acc.latestDate) {
-        // Closing stock is a snapshot: take the latest date's reading, never sum across rows.
+        // Closing stock is a snapshot: take the latest date's reading, never sum across rows,
+        // while keeping earlier positive pricing/supplier if a same-day/newer POS row omitted them.
         acc.latestDate = row.saleDate;
         acc.item = {
           sku: row.sku,
           name: row.name,
           currentStockUnits: row.currentStockUnits,
-          unitCostINR: row.unitCostINR,
-          sellingPriceINR: row.sellingPriceINR,
+          unitCostINR: row.unitCostINR > 0 ? row.unitCostINR : acc.item.unitCostINR,
+          sellingPriceINR: row.sellingPriceINR > 0 ? row.sellingPriceINR : acc.item.sellingPriceINR,
           leadTimeDays: row.leadTimeDays,
           safetyBufferDays: row.safetyBufferDays,
-          supplierId: row.supplierId,
+          supplierId: row.supplierId !== DEFAULT_SUPPLIER_ID ? row.supplierId : acc.item.supplierId,
         };
       }
 

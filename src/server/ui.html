@@ -1694,7 +1694,7 @@
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
 
-    function selectTab(nextTab, moveFocus = false) {
+    function selectTab(nextTab, moveFocus = false, opts = {}) {
       tabs.forEach((tab, idx) => {
         const selected = tab === nextTab;
         tab.setAttribute("aria-selected", String(selected));
@@ -1706,6 +1706,7 @@
         nextTab.focus();
       }
       nextTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (opts.skipLoad) return;
       if (nextTab.id === "tab-demand" && typeof loadDemandTab === "function") {
         loadDemandTab();
       } else if (nextTab.id === "tab-restock" && typeof loadRestockTab === "function") {
@@ -2068,8 +2069,26 @@
         document.getElementById("imp-sales").textContent = String(data.salesRowsImported ?? 0);
         document.getElementById("imp-id").textContent = data.importId || "saved";
         document.getElementById("import-result-band").hidden = false;
+        if (replaceExisting) {
+          if (typeof selectedDemandSku !== "undefined") selectedDemandSku = null;
+          if (typeof selectedRestockSku !== "undefined") selectedRestockSku = null;
+          if (typeof currentQuotes !== "undefined") currentQuotes = [];
+          const bHist = document.getElementById("brain-history-list");
+          if (bHist) bHist.textContent = "";
+          const bEmpty = document.getElementById("brain-empty");
+          if (bEmpty) bEmpty.hidden = false;
+        }
+        ["sale-feedback", "restock-result-band", "brain-error-banner"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.hidden = true;
+        });
+        const wtMsg = document.getElementById("wt-save-msg");
+        if (wtMsg) wtMsg.textContent = "";
         const saleDateEl = document.getElementById("sale-date-input");
-        if (saleDateEl) saleDateEl.dataset.autoDate = "true";
+        if (saleDateEl) {
+          saleDateEl.value = "";
+          saleDateEl.dataset.autoDate = "true";
+        }
 
         showStatus(
           "Loaded " +
@@ -2146,17 +2165,18 @@
     });
 
     document.getElementById("btn-clear-form").addEventListener("click", () => {
+      document.getElementById("input-business-name").value = "";
       document.getElementById("input-raw-data").value = "";
       document.getElementById("input-file").value = "";
       document.getElementById("preview-band").hidden = true;
       document.getElementById("import-result-band").hidden = true;
+      document.getElementById("mapping-grid").textContent = "";
       lastPreviewPayload = null;
       showStatus("Upload input cleared.");
     });
 
-    document.getElementById("btn-goto-demand").addEventListener("click", async () => {
+    document.getElementById("btn-goto-demand").addEventListener("click", () => {
       selectTab(document.getElementById("tab-demand"), true);
-      await loadDemandTab();
     });
 
     // Step 3: Demand, Regime Detection, Seasonality & Live Sale Entry
@@ -2360,11 +2380,14 @@
 
       renderSeasonalityBars(model.seasonality, model.seasonalityActive);
 
+      const targetSku = model.sku;
       try {
-        const salesRes = await fetch("/api/dataset/sales?sku=" + encodeURIComponent(model.sku));
+        const salesRes = await fetch("/api/dataset/sales?sku=" + encodeURIComponent(targetSku));
         const salesData = await salesRes.json();
+        if (selectedDemandSku !== targetSku) return;
         renderSalesSparkline(salesData.sales || [], model);
       } catch {
+        if (selectedDemandSku !== targetSku) return;
         renderSalesSparkline([], model);
       }
     }
@@ -2609,9 +2632,6 @@
       }
     }
 
-    document.getElementById("tab-demand").addEventListener("click", () => {
-      loadDemandTab();
-    });
     document.getElementById("btn-refresh-demand").addEventListener("click", () => {
       loadDemandTab();
     });
@@ -2659,7 +2679,6 @@
           (m ? " | Regime: " + m.currentRegime + " (avg " + Number(m.avgDailyDemand).toFixed(2) + "/day)." : ".");
         fb.hidden = false;
         await refreshShell();
-        await loadDemandTab();
       } catch {
         fb.textContent = "Network error while recording sale.";
         fb.hidden = false;
@@ -2753,13 +2772,21 @@
         tdCost.setAttribute("data-label", "Unit Cost (INR)");
         const inCost = document.createElement("input");
         inCost.type = "number";
-        inCost.min = "1";
-        inCost.step = "1";
+        inCost.min = "0.01";
+        inCost.step = "0.01";
         inCost.className = "quote-input";
         inCost.setAttribute("aria-label", q.name + " Unit Cost INR");
         inCost.value = String(q.unitCostINR);
+        inCost.addEventListener("input", () => {
+          const val = Number(inCost.value);
+          if (inCost.value.trim() !== "" && Number.isFinite(val) && val > 0) {
+            currentQuotes[idx].unitCostINR = Math.round(val * 100) / 100;
+          }
+        });
         inCost.addEventListener("change", () => {
-          currentQuotes[idx].unitCostINR = Math.max(1, Number(inCost.value) || 1);
+          const clean = Math.max(0.01, Math.round((Number(inCost.value) || 0.01) * 100) / 100);
+          currentQuotes[idx].unitCostINR = clean;
+          inCost.value = String(clean);
         });
         tdCost.appendChild(inCost);
 
@@ -2773,8 +2800,16 @@
         inLead.className = "quote-input";
         inLead.setAttribute("aria-label", q.name + " Lead Time Days");
         inLead.value = String(q.leadTimeDays);
+        inLead.addEventListener("input", () => {
+          const val = Number(inLead.value);
+          if (inLead.value.trim() !== "" && Number.isFinite(val) && val >= 1) {
+            currentQuotes[idx].leadTimeDays = Math.round(val);
+          }
+        });
         inLead.addEventListener("change", () => {
-          currentQuotes[idx].leadTimeDays = Math.max(1, Number(inLead.value) || 1);
+          const clean = Math.max(1, Math.round(Number(inLead.value) || 1));
+          currentQuotes[idx].leadTimeDays = clean;
+          inLead.value = String(clean);
         });
         tdLead.appendChild(inLead);
 
@@ -2789,8 +2824,17 @@
         inRel.className = "quote-input";
         inRel.setAttribute("aria-label", q.name + " Reliability");
         inRel.value = Number(q.reliabilityRating).toFixed(2);
+        inRel.addEventListener("input", () => {
+          const val = Number(inRel.value);
+          if (inRel.value.trim() !== "" && Number.isFinite(val)) {
+            currentQuotes[idx].reliabilityRating = Math.min(1, Math.max(0.1, Math.round(val * 100) / 100));
+          }
+        });
         inRel.addEventListener("change", () => {
-          currentQuotes[idx].reliabilityRating = Math.min(1, Math.max(0.1, Number(inRel.value) || 0.8));
+          const raw = Number(inRel.value);
+          const clean = Math.min(1, Math.max(0.1, Number.isFinite(raw) && inRel.value.trim() !== "" ? Math.round(raw * 100) / 100 : 0.8));
+          currentQuotes[idx].reliabilityRating = clean;
+          inRel.value = clean.toFixed(2);
         });
         tdRel.appendChild(inRel);
 
@@ -2837,13 +2881,23 @@
       const band = document.getElementById("restock-result-band");
       band.hidden = false;
       const ord = rec.recommendedOrder || {};
-      document.getElementById("rk-top-supplier").textContent = ord.supplierName || "No Order Needed";
-      document.getElementById("rk-top-id").textContent = ord.supplierId || "Stock covers horizon";
+      const missingQuotesForOrder = (ord.units ?? 0) > 0 && !ord.supplierName;
+      document.getElementById("rk-top-supplier").textContent =
+        ord.supplierName || (missingQuotesForOrder ? "No Valid Quotes (Missing Cost)" : "No Order Needed");
+      document.getElementById("rk-top-id").textContent =
+        ord.supplierId || (missingQuotesForOrder ? "Provide unit cost INR in CSV" : "Stock covers horizon");
       document.getElementById("rk-units").textContent = String(ord.units ?? 0) + " units";
-      document.getElementById("rk-arrival").textContent =
-        ord.expectedArrivalDays ? "Expected arrival: " + ord.expectedArrivalDays + "d" : "Healthy coverage";
+      document.getElementById("rk-arrival").textContent = ord.expectedArrivalDays
+        ? "Expected arrival: " + ord.expectedArrivalDays + "d"
+        : missingQuotesForOrder
+          ? "No supplier lead time available"
+          : "Healthy coverage";
       document.getElementById("rk-total-inr").textContent =
-        ord.estimatedCost !== null && ord.estimatedCost !== undefined ? formatINR(ord.estimatedCost) : formatINR(0);
+        ord.estimatedCost !== null && ord.estimatedCost !== undefined
+          ? formatINR(ord.estimatedCost)
+          : missingQuotesForOrder
+            ? "N/A"
+            : formatINR(0);
       document.getElementById("rk-boost-note").textContent = rec.speedBoostApplied
         ? "Urgent Surge Speed Boost active"
         : "Standard learned weights applied";
@@ -2957,11 +3011,22 @@
       });
     }
 
+    function setRestockBusy(busy) {
+      ["btn-save-weights", "btn-reset-weights", "btn-run-restock", "btn-seed-quotes"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = busy;
+      });
+      document.querySelectorAll("#restock-ranked-body button").forEach((b) => {
+        b.disabled = busy;
+      });
+    }
+
     async function sendRestockFeedback(action, supplierId) {
       const sku = document.getElementById("restock-sku-select").value;
       const preferredTrait = document.getElementById("reject-trait-select").value;
       if (!sku) return;
 
+      setRestockBusy(true);
       showStatus("Saving " + action + " feedback for " + supplierId + " into SQLite weights...");
       try {
         const res = await fetch("/api/restock/feedback", {
@@ -2990,10 +3055,12 @@
         );
       } catch {
         showStatus("Network error while saving feedback.");
+      } finally {
+        setRestockBusy(false);
       }
     }
 
-    async function loadRestockTab() {
+    async function loadRestockTab(opts = {}) {
       try {
         const [weightsRes, modelsRes, itemsRes, alertsRes] = await Promise.all([
           fetch("/api/weights"),
@@ -3036,7 +3103,7 @@
         const nextSku = sorted.some((m) => m.sku === prev) ? prev : sorted[0].sku;
         sel.value = nextSku;
         selectedRestockSku = nextSku;
-        if (currentQuotes.length === 0 || prev !== nextSku) {
+        if (opts.forceSeed || currentQuotes.length === 0 || prev !== nextSku) {
           await seedDefaultQuotesForSku(nextSku);
         }
       } catch {
@@ -3046,13 +3113,8 @@
 
     async function openRestockForSku(sku) {
       selectedRestockSku = sku;
-      selectTab(document.getElementById("tab-restock"), true);
-      await loadRestockTab();
-      const sel = document.getElementById("restock-sku-select");
-      if (Array.from(sel.options).some((o) => o.value === sku)) {
-        sel.value = sku;
-      }
-      await seedDefaultQuotesForSku(sel.value);
+      selectTab(document.getElementById("tab-restock"), true, { skipLoad: true });
+      await loadRestockTab({ forceSeed: true });
       await runRestockRanking();
     }
 
@@ -3062,23 +3124,28 @@
 
     async function saveWeightsPayload(c, s, r, label) {
       const total = Math.max(0.0001, c + s + r);
-      const res = await fetch("/api/weights/update", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          costWeight: c / total,
-          speedWeight: s / total,
-          reliabilityWeight: r / total,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        syncWeightSlidersUI(data);
-        document.getElementById("wt-save-msg").textContent = label;
-        await _origRefreshShell();
-        if (!document.getElementById("restock-result-band").hidden) {
-          await runRestockRanking();
+      setRestockBusy(true);
+      try {
+        const res = await fetch("/api/weights/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            costWeight: c / total,
+            speedWeight: s / total,
+            reliabilityWeight: r / total,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          syncWeightSlidersUI(data);
+          document.getElementById("wt-save-msg").textContent = label;
+          await _origRefreshShell();
+          if (!document.getElementById("restock-result-band").hidden) {
+            await runRestockRanking();
+          }
         }
+      } finally {
+        setRestockBusy(false);
       }
     }
 
@@ -3187,9 +3254,13 @@
         const sub = document.createElement("div");
         sub.className = "field-hint";
         sub.style.marginBlockStart = "0.5rem";
+        const costLabel =
+          ro.estimatedCost !== null && ro.estimatedCost !== undefined
+            ? formatINR(ro.estimatedCost)
+            : "Cost N/A";
         sub.textContent =
-          "Top supplier math: " + (ro.supplierName || ro.supplierId) +
-          " | " + ro.units + " units | " + formatINR(ro.estimatedCost || 0) +
+          "Top supplier math: " + (ro.supplierName || ro.supplierId || "No quotes") +
+          " | " + ro.units + " units | " + costLabel +
           " | Arrives in " + (ro.expectedArrivalDays ?? "—") + "d";
         entry.appendChild(sub);
       } else if (resData.data && resData.data.targetModel) {

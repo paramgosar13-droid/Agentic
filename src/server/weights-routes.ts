@@ -73,6 +73,23 @@ export function registerPerson3Routes(app: AppLike, deps: Person3Deps): void {
     if (typeof sku !== "string" || !Array.isArray(quotes)) {
       return res.status(400).json({ error: "Body must be { sku: string, quotes: SupplierQuote[] }" });
     }
+    const hasInvalidQuote = (quotes as unknown[]).some((q) => {
+      const item = q as Partial<SupplierQuote> | null;
+      return (
+        !item ||
+        typeof item.supplierId !== "string" ||
+        item.supplierId.trim() === "" ||
+        typeof item.unitCostINR !== "number" ||
+        !Number.isFinite(item.unitCostINR) ||
+        item.unitCostINR <= 0 ||
+        typeof item.leadTimeDays !== "number" ||
+        !Number.isFinite(item.leadTimeDays) ||
+        item.leadTimeDays <= 0
+      );
+    });
+    if (hasInvalidQuote) {
+      return res.status(400).json({ error: "Each quote requires supplierId, unitCostINR > 0, and leadTimeDays > 0" });
+    }
     const model = deps.getModels().find((m) => m.sku === sku);
     if (!model) return res.status(404).json({ error: `Unknown sku ${sku}` });
 
