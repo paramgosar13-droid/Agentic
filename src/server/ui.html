@@ -184,6 +184,13 @@
       color: var(--bg-surface);
     }
 
+    a.btn-ledger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+
     .btn-ledger.is-primary {
       background: var(--green-deep);
       color: var(--bg-surface);
@@ -652,6 +659,15 @@
       color: var(--green-deep);
     }
 
+    .ledger-table td.is-wrap {
+      white-space: normal;
+      min-inline-size: 13.5rem;
+    }
+
+    .ledger-table tbody tr.is-urgent-row td:first-child {
+      box-shadow: inset 3px 0 0 var(--alert-terra);
+    }
+
     .ledger-table thead th {
       position: sticky;
       inset-block-start: 0;
@@ -936,22 +952,9 @@
     }
 
     .forecast-strip {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 0.4rem;
       margin-block-start: 0.85rem;
       border-block-start: 1px dotted var(--rule);
-      padding-block-start: 0.65rem;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .forecast-strip strong {
-      display: block;
-      color: var(--green-deep);
-      font-size: 0.86rem;
+      padding-block-start: 0.35rem;
     }
 
     .sale-box {
@@ -1022,18 +1025,50 @@
     }
 
     .briefing-band {
-      margin-block: 1rem;
-      padding: 1rem 1.15rem;
+      margin-block: 1.15rem;
+      padding: 1.15rem 1.35rem;
       border-inline-start: 3px solid var(--green-deep);
       background: var(--green-sage);
       border-radius: 2px;
     }
 
+    .briefing-head {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green-deep);
+      display: block;
+    }
+
+    .briefing-body {
+      margin-block-start: 0.55rem;
+      max-inline-size: 74ch;
+    }
+
     .briefing-band p {
       margin: 0.35rem 0 0;
       font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--ink-main);
+    }
+
+    .briefing-list {
+      margin: 0.4rem 0 0;
+      padding-inline-start: 1.2rem;
+      display: grid;
+      gap: 0.45rem;
+      font-size: 0.95rem;
       line-height: 1.55;
       color: var(--ink-main);
+    }
+
+    .briefing-note {
+      margin-block-start: 0.8rem !important;
+      padding-block-start: 0.65rem;
+      border-block-start: 1px dotted var(--rule-strong);
+      font-size: 0.86rem !important;
+      color: var(--ink-muted) !important;
     }
 
     .feedback-controls {
@@ -1057,33 +1092,116 @@
     }
 
     .brain-entry {
-      padding-block: 1rem;
-      border-block-end: 1px solid var(--rule);
+      padding: 1rem 1.15rem;
+      margin-block-end: 0.9rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--rule);
+      border-inline-start: 3px solid var(--green-mid);
+      border-radius: 2px;
     }
 
     .brain-q {
       font-family: var(--font-display);
       font-size: 1.05rem;
       color: var(--green-deep);
-      margin: 0 0 0.4rem;
+      margin: 0 0 0.45rem;
     }
 
     .brain-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.45rem 0.85rem;
+      gap: 0.45rem 0.65rem;
       align-items: center;
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--ink-muted);
-      margin-block-end: 0.5rem;
+      margin-block-end: 0.6rem;
     }
 
     .brain-a {
       margin: 0;
-      font-size: 0.96rem;
+      max-inline-size: 74ch;
+      font-size: 0.95rem;
       color: var(--ink-main);
-      line-height: 1.55;
+      line-height: 1.6;
+    }
+
+    .brain-a p {
+      margin: 0.45rem 0 0;
+    }
+
+    .brain-a p:first-child {
+      margin-block-start: 0;
+    }
+
+    .brain-a strong {
+      color: var(--green-deep);
+      font-weight: 600;
+    }
+
+    .brain-a code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      padding: 0.08rem 0.32rem;
+      background: var(--bg-parchment);
+      border-radius: 2px;
+      color: var(--green-deep);
+    }
+
+    .brain-lead {
+      font-weight: 500;
+      color: var(--ink-main);
+      margin-block-end: 0.35rem;
+    }
+
+    .brain-habit-saved {
+      margin-block-start: 0.65rem;
+      padding: 0.45rem 0.7rem;
+      background: var(--green-sage);
+      border-inline-start: 2px solid var(--green-deep);
+      font-size: 0.84rem;
+      color: var(--green-deep);
+    }
+
+    .brain-sub {
+      margin-block-start: 0.8rem;
+      padding-block-start: 0.65rem;
+      border-block-start: 1px dotted var(--rule);
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+
+    .brain-sub-title {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green-mid);
+      margin-block-end: 0.4rem;
+    }
+
+    .brain-fact-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .brain-fact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.55rem;
+      background: var(--bg-linen);
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-main);
+    }
+
+    .brain-fact-pill strong {
+      color: var(--green-deep);
     }
 
     .habit-list {
@@ -1147,19 +1265,19 @@
         <span class="tab-num">01</span> Upload Dataset
       </button>
       <button type="button" role="tab" id="tab-demand" aria-selected="false" tabindex="-1">
-        <span class="tab-num">02</span> Demand &amp; Seasonality
+        <span class="tab-num">02</span> Demand Planning
       </button>
       <button type="button" role="tab" id="tab-restock" aria-selected="false" tabindex="-1">
-        <span class="tab-num">03</span> Restock &amp; Weights
+        <span class="tab-num">03</span> Restock 
       </button>
       <button type="button" role="tab" id="tab-brain" aria-selected="false" tabindex="-1">
         <span class="tab-num">04</span> Ask Away
       </button>
       <button type="button" role="tab" id="tab-optimizer" aria-selected="false" tabindex="-1">
-        <span class="tab-num">05</span> Budget DP
+        <span class="tab-num">05</span> Budget Planner
       </button>
       <button type="button" role="tab" id="tab-rl" aria-selected="false" tabindex="-1">
-        <span class="tab-num">06</span> RL Policy
+        <span class="tab-num">06</span> Smart Advisor
       </button>
     </div>
   </nav>
@@ -1276,23 +1394,6 @@
           </div>
         </div>
 
-        <div class="ledger-band" id="import-result-band" hidden>
-          <h3 class="ledger-band-title">Step 3 &mdash; SQLite Import Confirmed</h3>
-          <div class="split-columns">
-            <div>
-              <div class="metric-line"><span>Imported Store</span><strong id="imp-store">&mdash;</strong></div>
-              <div class="metric-line"><span>Inventory Items Loaded</span><strong id="imp-items">0</strong></div>
-            </div>
-            <div>
-              <div class="metric-line"><span>Sales Rows Recorded</span><strong id="imp-sales">0</strong></div>
-              <div class="metric-line"><span>Import ID</span><strong id="imp-id">&mdash;</strong></div>
-            </div>
-          </div>
-          <div class="action-row" style="margin-block-start: 1rem;">
-            <button type="button" id="btn-goto-demand" class="btn-ledger is-primary">Inspect Demand &amp; Seasonality &rarr;</button>
-          </div>
-        </div>
-
         <div class="ledger-band" id="current-store-band" aria-label="Active Ledger Overview" hidden>
           <h3 class="ledger-band-title">Current Store</h3>
           <div class="split-columns" id="step1-overview">
@@ -1307,6 +1408,9 @@
               <div class="metric-line"><span>Reliability Importance</span><strong id="ov-w-rel">&mdash;</strong></div>
             </div>
           </div>
+          <div class="action-row" style="margin-block-start: 1rem;">
+            <button type="button" id="btn-goto-demand" class="btn-ledger is-primary">Inspect Demand &amp; Seasonality &rarr;</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1316,42 +1420,41 @@
       <div class="panel-body">
         <div class="panel-lead">
           <div>
-            <h2>Demand Regimes &amp; Weekday Seasonality</h2>
-            <p>Z-score regime detection, 7-day UTC seasonality factors, walk-forward accuracy, and live sales entry.</p>
+            <h2>Demand Planning</h2>
           </div>
           <div class="action-row">
-            <button type="button" id="btn-refresh-demand" class="btn-ledger">Refresh Demand View</button>
+            <button type="button" id="btn-refresh-demand" class="btn-ledger">Refresh</button>
           </div>
         </div>
 
         <div class="demand-empty" id="demand-empty">
           <div>
-            <strong>No inventory dataset is currently loaded in SQLite.</strong>
-            <p class="field-hint" style="margin-block-start: 0.25rem;">Load Dataset A, B, or C (or upload your own CSV/JSON) in Upload &amp; AI Map to populate demand models and weekday seasonality.</p>
+            <strong>No products loaded yet.</strong>
+            <p class="field-hint" style="margin-block-start: 0.25rem;">Upload your store file or pick a sample in Upload Dataset to see sales trends and stock alerts.</p>
           </div>
-          <button type="button" id="btn-demand-goto-upload" class="btn-ledger is-primary">Go to Upload &amp; AI Map &rarr;</button>
+          <button type="button" id="btn-demand-goto-upload" class="btn-ledger is-primary">Go to Upload Dataset &rarr;</button>
         </div>
 
         <div id="demand-content" hidden>
           <div class="ledger-band" style="padding-block-start: 0;">
-            <div class="summary-strip" aria-label="Store Demand Telemetry">
+            <div class="summary-strip" aria-label="Store Demand Overview">
               <div>
-                <div class="summary-cell-label">Tracked SKUs</div>
+                <div class="summary-cell-label">Products</div>
                 <div class="summary-cell-val" id="dm-total-skus">0</div>
-                <div class="summary-cell-sub" id="dm-asof">As of &mdash;</div>
+                <div class="summary-cell-sub" id="dm-asof">Latest date: &mdash;</div>
               </div>
               <div>
-                <div class="summary-cell-label">Urgent Stockout Queue</div>
+                <div class="summary-cell-label">Stockout Risk</div>
                 <div class="summary-cell-val" id="dm-urgent-count">0</div>
-                <div class="summary-cell-sub" id="dm-healthy-count">0 healthy / 0 dormant</div>
+                <div class="summary-cell-sub" id="dm-healthy-count">0 safe / 0 inactive</div>
               </div>
               <div>
-                <div class="summary-cell-label">Walk-Forward Accuracy</div>
+                <div class="summary-cell-label">Forecast Accuracy</div>
                 <div class="summary-cell-val" id="dm-avg-acc">&mdash;</div>
-                <div class="summary-cell-sub" id="dm-confidence-note">Confidence overview</div>
+                <div class="summary-cell-sub" id="dm-confidence-note">Based on past days</div>
               </div>
               <div>
-                <div class="summary-cell-label">Fastest Depleting</div>
+                <div class="summary-cell-label">Fastest Stockout Risk</div>
                 <div class="summary-cell-val" id="dm-fastest-days">&mdash;</div>
                 <div class="summary-cell-sub" id="dm-fastest-sku">No urgent items</div>
               </div>
@@ -1359,100 +1462,93 @@
           </div>
 
           <div class="ledger-band" id="dm-urgent-band">
-            <h3 class="ledger-band-title">Urgent Stockout &amp; Regime Attention Queue</h3>
-            <div class="status-banner" id="dm-no-urgent" hidden>All tracked SKUs have stock coverage beyond their supplier lead times and safety buffers.</div>
-            <div class="urgent-list" id="dm-urgent-list"></div>
+            <h3 class="ledger-band-title">Urgent Stockout</h3>
+            <div class="status-banner" id="dm-no-urgent" hidden style="margin-block-end: 0.75rem;">All products have enough stock to cover supplier delivery times and safety reserves.</div>
+            <div tabindex="0" role="region" aria-labelledby="demand-table-caption" class="table-wrapper">
+              <table class="ledger-table">
+                <caption id="demand-table-caption">Click Inspect to view product details, or Draft Restock to compare suppliers</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">SKU</th>
+                    <th scope="col">Item Name</th>
+                    <th scope="col">Sales Trend</th>
+                    <th scope="col" class="is-num">In Stock</th>
+                    <th scope="col" class="is-num">Sold / Day</th>
+                    <th scope="col" class="is-num">Runs Out In</th>
+                    <th scope="col" class="is-num">Buffer Left</th>
+                    <th scope="col" class="is-num">Safety Stock</th>
+                    <th scope="col" class="is-num">Order Qty</th>
+                    <th scope="col" class="is-num">Accuracy</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="demand-table-body"></tbody>
+              </table>
+            </div>
           </div>
 
-          <div class="ledger-band">
-            <h3 class="ledger-band-title">SKU Inspector, 7-Day UTC Seasonality &amp; Live POS Sale Entry</h3>
+          <div class="ledger-band" style="border-block-end: none;">
+            <h3 class="ledger-band-title">Product Details &amp; Quick Sale</h3>
             <div class="inspector-layout">
               <div>
                 <div class="field-group" style="max-inline-size: 460px;">
-                  <label for="demand-sku-select">Inspect SKU</label>
+                  <label for="demand-sku-select">Select Product</label>
                   <select id="demand-sku-select" class="ledger-select"></select>
                 </div>
 
                 <div class="split-columns" style="margin-block-start: 1rem;">
                   <div>
-                    <div class="metric-line"><span>Regime</span><strong id="ins-regime">&mdash;</strong></div>
-                    <div class="metric-line"><span>Z-Score / Confidence</span><strong id="ins-zscore">&mdash;</strong></div>
-                    <div class="metric-line"><span>Current Stock vs Safety</span><strong id="ins-stock">&mdash;</strong></div>
-                    <div class="metric-line"><span>Depletion Horizon</span><strong id="ins-depletion">&mdash;</strong></div>
+                    <div class="metric-line"><span>Sales Trend</span><strong id="ins-regime">&mdash;</strong></div>
+                    <div class="metric-line"><span>Stock vs Safety Reserve</span><strong id="ins-stock">&mdash;</strong></div>
+                    <div class="metric-line"><span>Runs Out In</span><strong id="ins-depletion">&mdash;</strong></div>
                   </div>
                   <div>
-                    <div class="metric-line"><span>Avg Daily Demand</span><strong id="ins-avg-demand">&mdash;</strong></div>
-                    <div class="metric-line"><span>Learned Alpha / Bias</span><strong id="ins-alpha">&mdash;</strong></div>
-                    <div class="metric-line"><span>Walk-Forward Accuracy</span><strong id="ins-acc">&mdash;</strong></div>
-                    <div class="metric-line"><span>Cost / MRP (Margin)</span><strong id="ins-margin">&mdash;</strong></div>
+                    <div class="metric-line"><span>Average Daily Sales</span><strong id="ins-avg-demand">&mdash;</strong></div>
+                    <div class="metric-line"><span>Cost / Selling Price</span><strong id="ins-margin">&mdash;</strong></div>
+                    <div class="metric-line" id="ins-acc-row"><span>Forecast Accuracy</span><strong id="ins-acc">&mdash;</strong></div>
                   </div>
                 </div>
 
-                <div class="season-panel" aria-labelledby="season-panel-title">
+                <div class="season-panel" id="ins-season-panel" aria-labelledby="season-panel-title" hidden>
                   <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
-                    <h4 class="ledger-band-title" id="season-panel-title" style="margin: 0;">7-Day UTC Weekday Seasonality (1.00&times; Baseline)</h4>
-                    <span class="field-hint" id="ins-season-note">Checking history length...</span>
+                    <h4 class="ledger-band-title" id="season-panel-title" style="margin: 0;">Busiest Days of the Week</h4>
+                    <span class="field-hint" id="ins-season-note">Compared to daily average (1.00&times;)</span>
                   </div>
-                  <div class="season-bars" id="ins-season-bars" role="img" aria-label="7-day weekday seasonality multipliers from Sunday to Saturday"></div>
+                  <div class="season-bars" id="ins-season-bars" role="img" aria-label="Busiest days of the week from Sunday to Saturday"></div>
                   <div class="season-labels" id="ins-season-labels"></div>
                 </div>
 
                 <div class="spark-wrap" aria-labelledby="spark-title">
                   <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
-                    <h4 class="ledger-band-title" id="spark-title" style="margin: 0;">Recorded Sales History &amp; Next 7-Day Forecast</h4>
+                    <h4 class="ledger-band-title" id="spark-title" style="margin: 0;">Next 7 Days Expected Sales</h4>
                     <span class="field-hint" id="ins-history-span">&mdash;</span>
                   </div>
-                  <svg id="ins-spark-svg" class="spark-svg" viewBox="0 0 600 90" preserveAspectRatio="none" role="img" aria-label="Historical daily units sold sparkline"></svg>
-                  <div class="forecast-strip" id="ins-forecast-strip" aria-label="Next 7-day forecast units"></div>
+                  <svg id="ins-spark-svg" class="spark-svg" viewBox="0 0 600 90" preserveAspectRatio="none" role="img" aria-label="Past daily sales chart"></svg>
+                  <div class="forecast-strip" id="ins-forecast-strip" aria-label="Next 7-day expected sales"></div>
                 </div>
               </div>
 
               <div class="sale-box">
-                <h4 class="ledger-band-title" id="sale-form-title">Live Sale Entry (Triggers SQLite Re-Adaptation)</h4>
-                <p class="field-hint" style="margin-block-end: 0.9rem;">Simulates a live POS checkout: deducts stock, appends to sales history, and recalculates EMA, Z-score regime, and alerts in under 5 ms.</p>
+                <h4 class="ledger-band-title" id="sale-form-title">Record a Sale</h4>
+                <p class="field-hint" style="margin-block-end: 0.9rem;">Enter a sale to update stock counts, daily averages, and stockout warnings right away.</p>
                 <form id="record-sale-form" aria-labelledby="sale-form-title">
                   <div class="field-group" style="margin-block-end: 0.85rem;">
-                    <label for="sale-sku-select">SKU Sold</label>
-                    <select id="sale-sku-select" class="ledger-select" required></select>
+                    <label>Selected Product</label>
+                    <div class="ledger-input" id="sale-sku-display" style="background: var(--bg-linen); display: flex; align-items: center;">&mdash;</div>
                   </div>
                   <div class="field-group" style="margin-block-end: 0.85rem;">
                     <label for="sale-units-input">Units Sold</label>
                     <input id="sale-units-input" class="ledger-input" type="number" min="1" step="1" value="5" required>
                   </div>
                   <div class="field-group" style="margin-block-end: 1rem;">
-                    <label for="sale-date-input">Sale Date (YYYY-MM-DD)</label>
+                    <label for="sale-date-input">Sale Date</label>
                     <input id="sale-date-input" class="ledger-input" type="date" required>
-                    <p class="field-hint">Defaults to the dataset's latest date so live spikes register cleanly on top of the active window.</p>
+                    <p class="field-hint">Defaults to the latest date in your records.</p>
                   </div>
-                  <button type="submit" id="btn-record-sale" class="btn-ledger is-primary" style="inline-size: 100%;">Record Sale &amp; Re-Adapt</button>
+                  <button type="submit" id="btn-record-sale" class="btn-ledger is-primary" style="inline-size: 100%;">Record Sale</button>
                 </form>
                 <div class="status-banner" id="sale-feedback" hidden></div>
               </div>
-            </div>
-          </div>
-
-          <div class="ledger-band" style="border-block-end: none;">
-            <h3 class="ledger-band-title">All-SKU Demand &amp; Adaptation Health Ledger</h3>
-            <div tabindex="0" role="region" aria-labelledby="demand-table-caption" class="table-wrapper">
-              <table class="ledger-table">
-                <caption id="demand-table-caption">Click Inspect on any SKU to load its 7-day seasonality and sales history</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">SKU</th>
-                    <th scope="col">Item Name</th>
-                    <th scope="col">Regime</th>
-                    <th scope="col" class="is-num">Z-Score</th>
-                    <th scope="col" class="is-num">Stock</th>
-                    <th scope="col" class="is-num">Avg / Day</th>
-                    <th scope="col" class="is-num">Depletion</th>
-                    <th scope="col" class="is-num">Safety</th>
-                    <th scope="col" class="is-num">Order Qty</th>
-                    <th scope="col" class="is-num">Accuracy</th>
-                    <th scope="col">Inspect</th>
-                  </tr>
-                </thead>
-                <tbody id="demand-table-body"></tbody>
-              </table>
             </div>
           </div>
         </div>
@@ -1464,21 +1560,20 @@
       <div class="panel-body">
         <div class="panel-lead">
           <div>
-            <h2>Restock Ranking &amp; Decision Weights</h2>
-            <p>Learns your [Cost, Speed, Reliability] trade-offs directly from restock approvals and rejections.</p>
+            <h2>Restock Adjustments</h2>
           </div>
           <div class="action-row">
-            <button type="button" id="btn-refresh-restock" class="btn-ledger">Refresh Weights &amp; SKUs</button>
+            <button type="button" id="btn-refresh-restock" class="btn-ledger">Refresh</button>
           </div>
         </div>
 
         <div class="ledger-band" style="padding-block-start: 0;">
           <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
-            <h3 class="ledger-band-title" style="margin: 0;">Learned Supplier Trade-Off Weights (Persisted in SQLite)</h3>
-            <span class="field-hint" id="wt-feedback-meta">0 approvals/rejections learned</span>
+            <h3 class="ledger-band-title" style="margin: 0;">Supplier Priorities</h3>
+            <span class="field-hint" id="wt-feedback-meta">Learned from 0 past choices</span>
           </div>
 
-          <div class="weight-proportion-bar" aria-label="Normalized supplier preference bar">
+          <div class="weight-proportion-bar" aria-label="Supplier priority balance">
             <div class="weight-seg-cost" id="wt-bar-cost" style="flex-basis: 34%;"></div>
             <div class="weight-seg-speed" id="wt-bar-speed" style="flex-basis: 33%;"></div>
             <div class="weight-seg-rel" id="wt-bar-rel" style="flex-basis: 33%;"></div>
@@ -1487,21 +1582,21 @@
           <div class="weight-sliders">
             <div>
               <div class="slider-head">
-                <label for="slider-cost">Budget / Lower Cost (INR)</label>
+                <label for="slider-cost">Lower Price (&#8377;)</label>
                 <strong id="slider-cost-val">34%</strong>
               </div>
               <input id="slider-cost" class="ledger-range" type="range" min="5" max="90" step="1" value="34">
             </div>
             <div>
               <div class="slider-head">
-                <label for="slider-speed">Delivery Speed (Days)</label>
+                <label for="slider-speed">Faster Delivery</label>
                 <strong id="slider-speed-val">33%</strong>
               </div>
               <input id="slider-speed" class="ledger-range" type="range" min="5" max="90" step="1" value="33">
             </div>
             <div>
               <div class="slider-head">
-                <label for="slider-rel">Supplier Reliability (%)</label>
+                <label for="slider-rel">Reliable Track Record</label>
                 <strong id="slider-rel-val">33%</strong>
               </div>
               <input id="slider-rel" class="ledger-range" type="range" min="5" max="90" step="1" value="33">
@@ -1509,45 +1604,45 @@
           </div>
 
           <div class="action-row">
-            <button type="button" id="btn-save-weights" class="btn-ledger is-primary">Save Normalized Weights</button>
-            <button type="button" id="btn-reset-weights" class="btn-ledger">Reset to Balanced (34 / 33 / 33)</button>
+            <button type="button" id="btn-save-weights" class="btn-ledger is-primary">Save Priorities</button>
+            <button type="button" id="btn-reset-weights" class="btn-ledger">Reset to Equal (34 / 33 / 33)</button>
             <span class="field-hint" id="wt-save-msg"></span>
           </div>
         </div>
 
         <div class="demand-empty" id="restock-empty" style="margin-block-start: 1.25rem;">
           <div>
-            <strong>No inventory items loaded yet.</strong>
-            <p class="field-hint" style="margin-block-start: 0.25rem;">Upload or load a sample dataset in Tab 1 to generate Indian wholesale quotes and supplier rankings.</p>
+            <strong>No products loaded yet.</strong>
+            <p class="field-hint" style="margin-block-start: 0.25rem;">Upload your store file or pick a sample in Upload Dataset to compare supplier quotes.</p>
           </div>
-          <button type="button" id="btn-restock-goto-upload" class="btn-ledger is-primary">Go to Upload &amp; AI Map &rarr;</button>
+          <button type="button" id="btn-restock-goto-upload" class="btn-ledger is-primary">Go to Upload Dataset &rarr;</button>
         </div>
 
         <div id="restock-content" hidden>
           <div class="ledger-band">
-            <h3 class="ledger-band-title">Step 1 &mdash; Select SKU &amp; Competing Indian Wholesale Quotes (INR)</h3>
+            <h3 class="ledger-band-title">Compare Supplier Quotes</h3>
 
             <div class="form-grid" style="align-items: end;">
               <div class="field-group">
-                <label for="restock-sku-select">SKU to Restock</label>
+                <label for="restock-sku-select">Product to Restock</label>
                 <select id="restock-sku-select" class="ledger-select"></select>
               </div>
               <div class="action-row">
-                <button type="button" id="btn-seed-quotes" class="btn-ledger">Reset Default INR Quotes</button>
-                <button type="button" id="btn-run-restock" class="btn-ledger is-primary">Rank Suppliers &amp; Get AI Briefing</button>
+                <button type="button" id="btn-seed-quotes" class="btn-ledger">Reset Quotes</button>
+                <button type="button" id="btn-run-restock" class="btn-ledger is-primary">Find Best Supplier</button>
               </div>
             </div>
 
             <div tabindex="0" role="region" aria-labelledby="quotes-table-caption" class="table-wrapper">
               <table class="ledger-table">
-                <caption id="quotes-table-caption">Editable Wholesale Quotes (CSV Supplier + Simulated Market Benchmarks &mdash; edit INR Price, Lead Time, or Reliability)</caption>
+                <caption id="quotes-table-caption">Edit any supplier's price, delivery days, or reliability below, then click Find Best Supplier</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Supplier ID</th>
-                    <th scope="col">Supplier Name</th>
-                    <th scope="col" class="is-num">Unit Cost (&#8377;)</th>
-                    <th scope="col" class="is-num">Lead Time (Days)</th>
-                    <th scope="col" class="is-num">Reliability (0.10&ndash;1.00)</th>
+                    <th scope="col">Code</th>
+                    <th scope="col">Supplier</th>
+                    <th scope="col" class="is-num">Price / Unit (&#8377;)</th>
+                    <th scope="col" class="is-num">Delivery (Days)</th>
+                    <th scope="col" class="is-num">Reliability (0.1&ndash;1.0)</th>
                   </tr>
                 </thead>
                 <tbody id="restock-quotes-body"></tbody>
@@ -1556,64 +1651,63 @@
           </div>
 
           <div class="ledger-band" id="restock-result-band" hidden style="border-block-end: none;">
-            <h3 class="ledger-band-title">Step 2 &mdash; Ranked Recommendation, Owner Briefing &amp; Feedback Learning</h3>
+            <h3 class="ledger-band-title">Best Supplier Recommendation</h3>
 
             <div class="summary-strip" aria-label="Recommended Restock Summary">
               <div>
-                <div class="summary-cell-label">Top Recommended Supplier</div>
+                <div class="summary-cell-label">Recommended Supplier</div>
                 <div class="summary-cell-val" id="rk-top-supplier" style="font-size: 1.25rem;">&mdash;</div>
                 <div class="summary-cell-sub" id="rk-top-id">&mdash;</div>
               </div>
               <div>
-                <div class="summary-cell-label">Order Quantity</div>
+                <div class="summary-cell-label">Units to Order</div>
                 <div class="summary-cell-val" id="rk-units">0</div>
-                <div class="summary-cell-sub" id="rk-arrival">Expected arrival: &mdash;</div>
+                <div class="summary-cell-sub" id="rk-arrival">Arrives in: &mdash;</div>
               </div>
               <div>
-                <div class="summary-cell-label">Estimated Total (INR)</div>
+                <div class="summary-cell-label">Estimated Total</div>
                 <div class="summary-cell-val" id="rk-total-inr">&#8377;0</div>
-                <div class="summary-cell-sub" id="rk-boost-note">Standard weight balance</div>
+                <div class="summary-cell-sub" id="rk-boost-note">Based on your priorities</div>
               </div>
               <div>
-                <div class="summary-cell-label">Briefing Engine</div>
-                <div class="summary-cell-val" id="rk-engine" style="font-size: 1.15rem;">&mdash;</div>
+                <div class="summary-cell-label">Priorities Used</div>
+                <div class="summary-cell-val" id="rk-engine" style="font-size: 1.05rem;">&mdash;</div>
                 <div class="summary-cell-sub" id="rk-weights-used">&mdash;</div>
               </div>
             </div>
 
             <div class="briefing-band" aria-live="polite">
-              <strong style="font-family: var(--font-mono); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green-deep);">Owner Restock Briefing</strong>
-              <p id="rk-briefing-text">&mdash;</p>
-              <p id="rk-confidence-reason" class="field-hint" style="margin-block-start: 0.35rem;"></p>
-              <div style="margin-block-start: 0.65rem;">
-                <a id="rk-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary" hidden>Send Reorder on WhatsApp</a>
+              <strong class="briefing-head">Restock Summary</strong>
+              <div class="briefing-body" id="rk-briefing-text"></div>
+              <p id="rk-confidence-reason" class="briefing-note" hidden></p>
+              <div class="action-row" style="margin-block-start: 0.7rem;">
+                <a id="rk-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ledger is-sm" hidden>Send Reorder on WhatsApp</a>
               </div>
             </div>
 
             <div class="action-row" style="margin-block: 0.75rem;">
-              <label for="reject-trait-select" class="sample-bar-label">If rejecting a supplier, shift weight toward:</label>
+              <label for="reject-trait-select" class="sample-bar-label">If you reject a supplier, prioritize:</label>
               <select id="reject-trait-select" class="ledger-select" style="max-inline-size: 240px;">
-                <option value="SPEED">Delivery Speed (Days)</option>
-                <option value="COST">Lower Unit Cost (INR)</option>
-                <option value="RELIABILITY">Supplier Reliability (%)</option>
+                <option value="SPEED">Faster Delivery</option>
+                <option value="COST">Lower Price (&#8377;)</option>
+                <option value="RELIABILITY">Reliable Track Record</option>
               </select>
             </div>
 
             <div tabindex="0" role="region" aria-labelledby="ranked-table-caption" class="table-wrapper">
               <table class="ledger-table">
-                <caption id="ranked-table-caption">Click Approve &amp; Learn or Reject on any row to adapt SQLite decision weights immediately</caption>
+                <caption id="ranked-table-caption">Click Approve or Reject on any supplier to teach the system what you prefer</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Rank</th>
+                    <th scope="col">#</th>
                     <th scope="col">Supplier</th>
-                    <th scope="col" class="is-num">Score</th>
-                    <th scope="col" class="is-num">Unit (&#8377;)</th>
-                    <th scope="col" class="is-num">Total (&#8377;)</th>
-                    <th scope="col" class="is-num">Lead (d)</th>
-                    <th scope="col" class="is-num">Rel (%)</th>
-                    <th scope="col">Top Strength</th>
-                    <th scope="col">Coverage</th>
-                    <th scope="col">Owner Feedback</th>
+                    <th scope="col" class="is-num">Price / Unit</th>
+                    <th scope="col" class="is-num">Total Cost</th>
+                    <th scope="col" class="is-num">Delivery</th>
+                    <th scope="col" class="is-num">Reliability</th>
+                    <th scope="col">Best For</th>
+                    <th scope="col">Arrives On Time?</th>
+                    <th scope="col">Your Choice</th>
                   </tr>
                 </thead>
                 <tbody id="restock-ranked-body"></tbody>
@@ -1629,40 +1723,40 @@
       <div class="panel-body">
         <div class="panel-lead">
           <div>
-            <h2>Owner's Second Brain</h2>
-            <p>Ask stockout, surge, or ordering questions in English or Hinglish &mdash; backed by SQLite math &amp; remembered habits.</p>
+            <h2>Ask Away</h2>
+            <p>Ask questions about your stock, top sellers, or reorders in English or Hinglish.</p>
           </div>
           <div class="action-row">
-            <button type="button" id="btn-refresh-habits" class="btn-ledger">Refresh Saved Habits</button>
+            <button type="button" id="btn-refresh-habits" class="btn-ledger">Refresh Preferences</button>
           </div>
         </div>
 
         <div class="ledger-band" style="padding-block-start: 0;">
-          <h3 class="ledger-band-title" id="brain-form-title">Ask a Business Question (English / Hinglish)</h3>
+          <h3 class="ledger-band-title" id="brain-form-title">Ask Anything About Your Store</h3>
 
-          <div class="chip-row" aria-label="Example Second Brain prompts">
+          <div class="chip-row" aria-label="Example questions">
             <span class="sample-bar-label" style="align-self: center;">Try:</span>
-            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Mera sabse acha hero item konsa hai?">Hero Item (Hinglish)</button>
-            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Which items will stock out in the next 7 days?">7-Day Stockout Check</button>
-            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Kal Sunday ke liye kaunsa maal jaldi mangwana chahiye? Fast supplier batao">Hinglish Urgent Order</button>
-            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Remember I prefer faster delivery over cheaper wholesale price before weekends">Teach Delivery Habit</button>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Mera sabse acha hero item konsa hai?">Best-selling item? (Hinglish)</button>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Which items will stock out in the next 7 days?">What runs out this week?</button>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Kal Sunday ke liye kaunsa maal jaldi mangwana chahiye? Fast supplier batao">What to order urgently?</button>
+            <button type="button" class="btn-ledger is-sm" data-brain-prompt="Remember I prefer faster delivery over cheaper wholesale price before weekends">Save a delivery preference</button>
           </div>
 
           <form id="brain-form" aria-labelledby="brain-form-title">
             <div class="form-grid" style="margin-block-end: 0.9rem;">
               <div class="field-group">
-                <label for="brain-query-input">Your Question or Rule to Remember</label>
-                <textarea id="brain-query-input" class="ledger-textarea" style="min-block-size: 5.5rem; font-family: var(--font-sans); font-size: 0.96rem;" placeholder="e.g., Chai premix ka stock kitne din chalega? Or: Remember always buffer 2 extra days before Diwali rush..." required></textarea>
+                <label for="brain-query-input">Your Question or Rule to Save</label>
+                <textarea id="brain-query-input" class="ledger-textarea" style="min-block-size: 5.5rem; font-family: var(--font-sans); font-size: 0.96rem;" placeholder="e.g., Chai premix ka stock kitne din chalega? Or: Remember always keep 2 extra days buffer before weekends..." required></textarea>
               </div>
               <div class="field-group">
-                <label for="brain-extra-habit">Optional One-Off Context / Constraint</label>
-                <input id="brain-extra-habit" class="ledger-input" type="text" placeholder="e.g., Tight cashflow today, prefer cheapest wholesale lot">
-                <p class="field-hint">Passed along with your permanently remembered SQLite business habits.</p>
+                <label for="brain-extra-habit">Extra Note for This Question (Optional)</label>
+                <input id="brain-extra-habit" class="ledger-input" type="text" placeholder="e.g., Tight budget today, prefer cheapest supplier">
+                <p class="field-hint">Used along with your saved store preferences below.</p>
               </div>
             </div>
             <div class="action-row">
-              <button type="submit" id="btn-ask-brain" class="btn-ledger is-primary">Ask Owner's Second Brain</button>
-              <button type="button" id="btn-clear-brain" class="btn-ledger">Clear History View</button>
+              <button type="submit" id="btn-ask-brain" class="btn-ledger is-primary">Get Answer</button>
+              <button type="button" id="btn-clear-brain" class="btn-ledger">Clear Answers</button>
             </div>
             <div class="warning-band" id="brain-error-banner" hidden>
               <strong id="brain-error-text"></strong>
@@ -1672,94 +1766,94 @@
 
         <div class="inspector-layout" style="margin-block-start: 1.25rem;">
           <div>
-            <h3 class="ledger-band-title">Second Brain Ledger Responses</h3>
+            <h3 class="ledger-band-title">Answers</h3>
             <div class="demand-empty" id="brain-empty">
               <div>
-                <strong>Ask a question above to consult Adaption AI + SQLite telemetry.</strong>
-                <p class="field-hint" style="margin-block-start: 0.25rem;">Works in both English and Hinglish, and automatically saves owner preference statements into SQLite.</p>
+                <strong>Ask a question above to get instant answers from your store numbers.</strong>
+                <p class="field-hint" style="margin-block-start: 0.25rem;">Works in English and Hinglish, and automatically remembers any preference you ask it to save.</p>
               </div>
             </div>
             <div id="brain-history-list"></div>
           </div>
 
           <div class="sale-box">
-            <h4 class="ledger-band-title">Remembered Business Habits (SQLite)</h4>
-            <p class="field-hint" style="margin-block-end: 0.75rem;">Sentences starting with "Remember..." or "Prefer..." persist here across sessions and shape future answers.</p>
+            <h4 class="ledger-band-title">Saved Store Preferences</h4>
+            <p class="field-hint" style="margin-block-end: 0.75rem;">Notes starting with "Remember..." or "Prefer..." are saved here so future answers follow your rules.</p>
             <ul class="habit-list" id="brain-habits-list"></ul>
-            <p class="field-hint" id="brain-habits-empty" style="margin-block-start: 0.5rem;">No habits saved yet. Try clicking "Teach Delivery Habit" above.</p>
+            <p class="field-hint" id="brain-habits-empty" style="margin-block-start: 0.5rem;">No preferences saved yet. Try clicking "Save a delivery preference" above.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- PANEL 5: DYNAMIC PROGRAMMING BUDGET OPTIMIZER -->
+    <!-- PANEL 5: CASH BUDGET PLANNER -->
     <section role="tabpanel" id="panel-optimizer" aria-labelledby="tab-optimizer" hidden>
       <div class="panel-body">
         <div class="panel-lead">
           <div>
-            <h2>Cash Budget Optimizer (Dynamic Programming)</h2>
-            <p>Solves a 2D Multi-Choice Knapsack DP across all urgent SKUs, order fractions, and suppliers to protect maximum profit inside a strict &#8377; cash limit.</p>
+            <h2>Cash Budget Planner</h2>
+            <p>Splits your available cash across restocks to protect as much profit as possible without going over budget.</p>
           </div>
           <div class="action-row" style="margin: 0;">
-            <button type="button" class="btn-ledger" id="btn-dp-refresh">Recompute DP Plan</button>
+            <button type="button" class="btn-ledger" id="btn-dp-refresh">Refresh Plan</button>
           </div>
         </div>
 
         <div class="demand-empty" id="dp-empty">
           <div>
-            <strong>No priced SKUs currently need restocking.</strong>
-            <p class="field-hint" style="margin-block-start: 0.25rem;">Import a dataset in Tab 01 (or record sales in Tab 02) with positive cost prices to run the DP allocator.</p>
+            <strong>No products with buying costs need restocking right now.</strong>
+            <p class="field-hint" style="margin-block-start: 0.25rem;">Upload your store file with product cost prices in Upload Dataset to plan your budget.</p>
           </div>
         </div>
 
         <div id="dp-workspace" hidden>
           <div class="ledger-band">
-            <h3 class="ledger-band-title">Step 1 &mdash; Set Available Cash Today (&#8377;)</h3>
+            <h3 class="ledger-band-title">Available Cash Today (&#8377;)</h3>
             <div class="form-grid" style="align-items: end;">
               <div class="field-group">
-                <label for="dp-budget-input">Cash Budget Limit (&#8377; INR)</label>
+                <label for="dp-budget-input">Cash Limit (&#8377;)</label>
                 <input class="ledger-input" id="dp-budget-input" type="number" min="0" step="100" value="0">
-                <p class="field-hint">Strict constraint: DP guarantees total spend never exceeds this &#8377; cap.</p>
+                <p class="field-hint">Total order spend will never go above this rupee limit.</p>
               </div>
               <div class="field-group">
-                <label for="dp-budget-slider">Quick Adjust (% of Uncapped Restock Cost)</label>
+                <label for="dp-budget-slider">Quick Budget Slider (% of full restock cost)</label>
                 <input id="dp-budget-slider" type="range" min="0" max="1000" step="50" value="0" style="inline-size: 100%; accent-color: var(--green-deep);">
                 <div class="sample-bar" style="margin-block-start: 0.5rem; margin-block-end: 0;">
-                  <button type="button" class="btn-ledger" data-dp-pct="25">25% Cash</button>
-                  <button type="button" class="btn-ledger" data-dp-pct="50">50% Cash</button>
-                  <button type="button" class="btn-ledger" data-dp-pct="75">75% Cash</button>
-                  <button type="button" class="btn-ledger" data-dp-pct="100">100% Full</button>
+                  <button type="button" class="btn-ledger" data-dp-pct="25">25%</button>
+                  <button type="button" class="btn-ledger" data-dp-pct="50">50%</button>
+                  <button type="button" class="btn-ledger" data-dp-pct="75">75%</button>
+                  <button type="button" class="btn-ledger" data-dp-pct="100">100% (Full)</button>
                 </div>
               </div>
             </div>
             <div class="action-row" style="margin-block-start: 0.75rem;">
-              <button type="button" class="btn-ledger is-primary" id="btn-run-dp">Solve Optimal Allocation (DP)</button>
+              <button type="button" class="btn-ledger is-primary" id="btn-run-dp">Plan Orders</button>
             </div>
           </div>
 
           <div class="ledger-band" id="dp-result-band" style="border-block-end: none;">
-            <h3 class="ledger-band-title">Step 2 &mdash; Optimal Multi-SKU &amp; Supplier Allocation</h3>
+            <h3 class="ledger-band-title">Recommended Orders Within Budget</h3>
 
-            <div class="summary-strip" aria-label="DP Optimization Summary">
+            <div class="summary-strip" aria-label="Budget Plan Summary">
               <div>
-                <div class="summary-cell-label">DP Spend vs Full Cost</div>
+                <div class="summary-cell-label">Planned Spend</div>
                 <div class="summary-cell-val" id="dp-spend-val">&#8377;0</div>
-                <div class="summary-cell-sub" id="dp-spend-sub">Uncapped full cost: &#8377;0</div>
+                <div class="summary-cell-sub" id="dp-spend-sub">Full need: &#8377;0</div>
               </div>
               <div>
-                <div class="summary-cell-label">Protected Gross Profit</div>
+                <div class="summary-cell-label">Profit Protected</div>
                 <div class="summary-cell-val" id="dp-profit-val">&#8377;0</div>
                 <div class="summary-cell-sub" id="dp-profit-sub">0% of full profit protected</div>
               </div>
               <div>
-                <div class="summary-cell-label">SKUs Funded / Switched</div>
+                <div class="summary-cell-label">Products Funded</div>
                 <div class="summary-cell-val" id="dp-covered-val">0 / 0</div>
                 <div class="summary-cell-sub" id="dp-covered-sub">0 switched supplier, 0 skipped</div>
               </div>
               <div>
-                <div class="summary-cell-label">DP Table &amp; Runtime</div>
-                <div class="summary-cell-val" id="dp-perf-val">0 states</div>
-                <div class="summary-cell-sub" id="dp-perf-sub">0.0 ms</div>
+                <div class="summary-cell-label">Cash Left Over</div>
+                <div class="summary-cell-val" id="dp-perf-val">&#8377;0</div>
+                <div class="summary-cell-sub" id="dp-perf-sub">Out of &#8377;0 budget</div>
               </div>
             </div>
 
@@ -1769,17 +1863,17 @@
 
             <div tabindex="0" role="region" aria-labelledby="dp-table-caption" class="table-wrapper">
               <table class="ledger-table">
-                <caption id="dp-table-caption">2D Multi-Choice Knapsack DP per-SKU restock &amp; supplier choices</caption>
+                <caption id="dp-table-caption">Recommended order quantity and supplier for each product under your budget</caption>
                 <thead>
                   <tr>
-                    <th scope="col">SKU / Item</th>
-                    <th scope="col">Regime</th>
-                    <th scope="col" class="is-num">Full Qty</th>
-                    <th scope="col" class="is-num">DP Qty</th>
-                    <th scope="col">Chosen Supplier</th>
-                    <th scope="col" class="is-num">DP Spend (&#8377;)</th>
-                    <th scope="col" class="is-num">Profit Saved (&#8377;)</th>
-                    <th scope="col">DP Decision Reason</th>
+                    <th scope="col">Product</th>
+                    <th scope="col">Sales Trend</th>
+                    <th scope="col" class="is-num">Full Need</th>
+                    <th scope="col" class="is-num">Planned Qty</th>
+                    <th scope="col">Supplier</th>
+                    <th scope="col" class="is-num">Order Cost (&#8377;)</th>
+                    <th scope="col" class="is-num">Profit Protected (&#8377;)</th>
+                    <th scope="col">Why</th>
                   </tr>
                 </thead>
                 <tbody id="dp-table-body"></tbody>
@@ -1790,109 +1884,64 @@
       </div>
     </section>
 
-    <!-- PANEL 6: GATED LINUCB REINFORCEMENT LEARNING -->
+    <!-- PANEL 6: SMART ORDER ADVISOR -->
     <section role="tabpanel" id="panel-rl" aria-labelledby="tab-rl" hidden>
       <div class="panel-body">
         <div class="panel-lead">
           <div>
-            <h2>Self-Learning Policy Agent (Gated LinUCB RL)</h2>
-            <p>A 6-feature LinUCB contextual bandit that learns HOLD, LEAN_ECONOMY, BALANCED_REORDER, and SURGE_EXPRESS policies strictly from real P&amp;L outcomes. Automatically locks onto your standard model whenever data is below 150 rows or 30 history days.</p>
+            <h2>Smart Order Advisor</h2>
+            <p>Learns from your past sales and outcomes whether to hold off, order lean, reorder normally, or rush-order each product. Stays in safe standard mode until you have at least 150 sales records and 30 days of history.</p>
           </div>
           <div class="action-row" style="margin: 0;">
-            <button type="button" class="btn-ledger is-primary" id="btn-rl-train">Train RL on Store History</button>
-            <button type="button" class="btn-ledger is-danger" id="btn-rl-reset">Reset RL Matrices</button>
+            <button type="button" class="btn-ledger is-primary" id="btn-rl-train">Learn From Store History</button>
+            <button type="button" class="btn-ledger is-danger" id="btn-rl-reset">Reset Learning</button>
           </div>
         </div>
 
         <div class="warning-band" id="rl-gate-banner" style="margin-block-end: 1.25rem;">
-          <strong id="rl-gate-title">Checking data-sufficiency gate...</strong>
+          <strong id="rl-gate-title">Checking if enough sales history exists...</strong>
           <p id="rl-gate-reason" class="field-hint" style="margin-block-start: 0.25rem;"></p>
         </div>
 
-        <div class="summary-strip" aria-label="RL Agent Metrics">
+        <div class="summary-strip" aria-label="Smart Advisor Status">
           <div>
-            <div class="summary-cell-label">Active Engine Mode</div>
+            <div class="summary-cell-label">Advisor Mode</div>
             <div class="summary-cell-val" id="rl-mode-val" style="font-size: 1.15rem;">&mdash;</div>
             <div class="summary-cell-sub" id="rl-mode-sub">&mdash;</div>
           </div>
           <div>
-            <div class="summary-cell-label">Historical Episodes Trained</div>
+            <div class="summary-cell-label">Past Days Reviewed</div>
             <div class="summary-cell-val" id="rl-ep-val">0</div>
-            <div class="summary-cell-sub" id="rl-ep-sub">Early vs Late P&amp;L reward</div>
+            <div class="summary-cell-sub" id="rl-ep-sub">Not reviewed yet</div>
           </div>
           <div>
-            <div class="summary-cell-label">Arm Exploration Pulls</div>
+            <div class="summary-cell-label">Suggested Mix</div>
             <div class="summary-cell-val" id="rl-pulls-val">0 total</div>
             <div class="summary-cell-sub" id="rl-pulls-sub">&mdash;</div>
           </div>
           <div>
-            <div class="summary-cell-label">Live Owner Rewards</div>
+            <div class="summary-cell-label">Your Saved Outcomes</div>
             <div class="summary-cell-val" id="rl-fb-val">0</div>
-            <div class="summary-cell-sub" id="rl-fb-sub">Real updates to A, b matrices</div>
+            <div class="summary-cell-sub" id="rl-fb-sub">Used to improve future advice</div>
           </div>
         </div>
 
-        <div class="ledger-band">
-          <h3 class="ledger-band-title">Per-SKU Policy Decisions &amp; Live Outcome Reward Loop</h3>
+        <div class="ledger-band" style="border-block-end: none;">
+          <h3 class="ledger-band-title">Order Advice by Product</h3>
           <div tabindex="0" role="region" aria-labelledby="rl-sku-caption" class="table-wrapper">
             <table class="ledger-table">
-              <caption id="rl-sku-caption">When unlocked &amp; confident, LinUCB recommends an action; otherwise Standard AdaptationEngine governs</caption>
+              <caption id="rl-sku-caption">Shows whether Smart Advisor or Standard Rules apply, and lets you log how past orders went</caption>
               <thead>
                 <tr>
-                  <th scope="col">SKU / Item</th>
-                  <th scope="col">Effective Policy</th>
-                  <th scope="col">Top RL Arm</th>
-                  <th scope="col" class="is-num">Learned Reward (r&#770;)</th>
-                  <th scope="col" class="is-num">UCB Uncertainty</th>
-                  <th scope="col" class="is-num">Pulls</th>
-                  <th scope="col">Log Real Outcome (Online RL)</th>
+                  <th scope="col">Product</th>
+                  <th scope="col">Active Rules</th>
+                  <th scope="col">Suggested Action</th>
+                  <th scope="col">Tell Us How It Went</th>
                 </tr>
               </thead>
               <tbody id="rl-sku-body"></tbody>
             </table>
           </div>
-        </div>
-
-        <div class="ledger-band" style="border-block-end: none;">
-          <details>
-            <summary style="cursor: pointer; font-family: var(--font-mono); font-size: 0.85rem; color: var(--green-deep); font-weight: 500;">
-              Inspect Live Learned Weight Vectors (&theta;&#770;&#8336; = A&#8336;&#8315;&#185; b&#8336;) &amp; Episode Learning Curve
-            </summary>
-            <p class="field-hint" style="margin-block: 0.75rem;">Before training or after Reset, all entries equal 0.0000 because every arm starts with A = I&#8326; and b = 0. Non-zero values below come strictly from solving A&#8336;&#8315;&#185; b&#8336; over P&amp;L simulations and your reward feedback.</p>
-            <div tabindex="0" role="region" aria-labelledby="rl-theta-caption" class="table-wrapper" style="margin-block-bottom: 1.25rem;">
-              <table class="ledger-table">
-                <caption id="rl-theta-caption">6-feature learned weight matrix (&theta;&#770;) per policy arm</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Policy Arm</th>
-                    <th scope="col" class="is-num">Bias</th>
-                    <th scope="col" class="is-num">Stock Deficit</th>
-                    <th scope="col" class="is-num">Demand Z</th>
-                    <th scope="col" class="is-num">Margin Ratio</th>
-                    <th scope="col" class="is-num">Volatility</th>
-                    <th scope="col" class="is-num">Lead Exposure</th>
-                  </tr>
-                </thead>
-                <tbody id="rl-theta-body"></tbody>
-              </table>
-            </div>
-            <div tabindex="0" role="region" aria-labelledby="rl-curve-caption" class="table-wrapper" style="margin-block-start: 1rem;">
-              <table class="ledger-table">
-                <caption id="rl-curve-caption">Sampled online learning curve (moving average normalized P&amp;L reward)</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" class="is-num">Episode</th>
-                    <th scope="col">SKU</th>
-                    <th scope="col" class="is-num">Day</th>
-                    <th scope="col">Arm Chosen</th>
-                    <th scope="col" class="is-num">Episode Reward</th>
-                    <th scope="col" class="is-num">Moving Avg Reward</th>
-                  </tr>
-                </thead>
-                <tbody id="rl-curve-body"></tbody>
-              </table>
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -1915,6 +1964,40 @@
   </dialog>
 
   <script>
+    const STORAGE_KEY = "vyaparLedgerStateV1";
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function savePersistedState(patch) {
+      const next = { ...loadPersistedState(), ...patch };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        try {
+          const compact = { ...next, rawData: undefined };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+        } catch {
+          // Ignore storage quota / privacy mode errors
+        }
+      }
+    }
+
+    function clearPersistedStoreData() {
+      const { activeTab } = loadPersistedState();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activeTab ? { activeTab } : {}));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
 
@@ -1926,6 +2009,12 @@
         const panel = panels[idx];
         if (panel) panel.hidden = !selected;
       });
+      if (!opts.skipPersist) {
+        savePersistedState({ activeTab: nextTab.id });
+      }
+      if (!opts.skipHash && location.hash !== "#" + nextTab.id) {
+        history.replaceState(null, "", "#" + nextTab.id);
+      }
       if (moveFocus) {
         nextTab.focus();
       }
@@ -2014,8 +2103,9 @@
           if (typeof selectedRestockSku !== "undefined") selectedRestockSku = null;
           if (typeof currentQuotes !== "undefined") currentQuotes = [];
           lastPreviewPayload = null;
+          clearPersistedStoreData();
 
-          ["preview-band", "import-result-band", "current-store-band", "restock-result-band", "sale-feedback", "brain-error-banner"].forEach((id) => {
+          ["preview-band", "current-store-band", "restock-result-band", "sale-feedback", "brain-error-banner"].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.hidden = true;
           });
@@ -2200,6 +2290,21 @@
       });
     }
 
+    function renderPreviewPayload(data, savedOverrides = null) {
+      lastPreviewPayload = data;
+      document.getElementById("pv-engine").textContent = data.usedAI ? "Adaption AI + Dictionary" : "Deterministic Dictionary";
+      document.getElementById("pv-format").textContent = String(data.sourceFormat || "csv").toUpperCase();
+      document.getElementById("pv-datefmt").textContent = data.detectedDateFormat || "ISO / Mixed";
+      document.getElementById("pv-rows").textContent = String(data.totalRows ?? 0);
+      document.getElementById("pv-unmapped").textContent = String((data.unmappedHeaders || []).length);
+
+      renderWarnings(data.warnings);
+      const effectiveMapping = savedOverrides ? { ...(data.mapping || {}), ...savedOverrides } : data.mapping;
+      renderMappingGrid(data.headers, effectiveMapping);
+      renderPreviewTable(data.sampleMappedRows);
+      document.getElementById("preview-band").hidden = false;
+    }
+
     async function runPreview(useOverrides) {
       const rawText = document.getElementById("input-raw-data").value.trim();
       if (!rawText) {
@@ -2228,18 +2333,11 @@
           return;
         }
 
-        lastPreviewPayload = data;
-        document.getElementById("pv-engine").textContent = data.usedAI ? "Adaption AI + Dictionary" : "Deterministic Dictionary";
-        document.getElementById("pv-format").textContent = String(data.sourceFormat || "csv").toUpperCase();
-        document.getElementById("pv-datefmt").textContent = data.detectedDateFormat || "ISO / Mixed";
-        document.getElementById("pv-rows").textContent = String(data.totalRows ?? 0);
-        document.getElementById("pv-unmapped").textContent = String((data.unmappedHeaders || []).length);
-
-        renderWarnings(data.warnings);
-        renderMappingGrid(data.headers, data.mapping);
-        renderPreviewTable(data.sampleMappedRows);
-
-        document.getElementById("preview-band").hidden = false;
+        renderPreviewPayload(data, useOverrides ? payload.columnOverrides : null);
+        savePersistedState({
+          previewPayload: data,
+          columnOverrides: readColumnOverrides(),
+        });
         setImportSummaryVisible(false);
         showStatus(
           "Preview ready: " +
@@ -2256,7 +2354,6 @@
     }
 
     function setImportSummaryVisible(visible) {
-      document.getElementById("import-result-band").hidden = !visible;
       document.getElementById("current-store-band").hidden = !visible;
     }
 
@@ -2296,10 +2393,6 @@
           return;
         }
 
-        document.getElementById("imp-store").textContent = data.businessName || businessName;
-        document.getElementById("imp-items").textContent = String(data.itemsImported ?? 0);
-        document.getElementById("imp-sales").textContent = String(data.salesRowsImported ?? 0);
-        document.getElementById("imp-id").textContent = data.importId || "saved";
         setImportSummaryVisible(true);
         if (replaceExisting) {
           if (typeof selectedDemandSku !== "undefined") selectedDemandSku = null;
@@ -2309,6 +2402,14 @@
           if (bHist) bHist.textContent = "";
           const bEmpty = document.getElementById("brain-empty");
           if (bEmpty) bEmpty.hidden = false;
+          savePersistedState({
+            demandSku: null,
+            restockSku: null,
+            restockQuotes: null,
+            restockResult: null,
+            brainHistory: [],
+            dpBudgetINR: null,
+          });
         }
         ["sale-feedback", "restock-result-band", "brain-error-banner"].forEach((id) => {
           const el = document.getElementById(id);
@@ -2355,6 +2456,12 @@
           document.getElementById("input-raw-data").value = data.csvText || "";
           document.getElementById("preview-band").hidden = true;
           setImportSummaryVisible(false);
+          savePersistedState({
+            businessName: document.getElementById("input-business-name").value,
+            rawData: document.getElementById("input-raw-data").value,
+            previewPayload: null,
+            columnOverrides: null,
+          });
           showStatus("Loaded " + (data.label || "sample") + ". Click Preview & Map Columns next.");
         } catch {
           showStatus("Failed to load sample dataset.");
@@ -2373,7 +2480,29 @@
       }
       document.getElementById("preview-band").hidden = true;
       setImportSummaryVisible(false);
+      savePersistedState({
+        businessName: document.getElementById("input-business-name").value,
+        rawData: text,
+        previewPayload: null,
+        columnOverrides: null,
+      });
       showStatus("Loaded file " + file.name + " (" + text.length + " chars). Click Preview & Map Columns.");
+    });
+
+    document.getElementById("input-business-name").addEventListener("input", (e) => {
+      savePersistedState({ businessName: e.target.value });
+    });
+
+    document.querySelectorAll('input[name="importMode"]').forEach((radio) => {
+      radio.addEventListener("change", (e) => {
+        if (e.target.checked) {
+          savePersistedState({ importMode: e.target.value });
+        }
+      });
+    });
+
+    document.getElementById("mapping-grid").addEventListener("change", () => {
+      savePersistedState({ columnOverrides: readColumnOverrides() });
     });
 
     document.getElementById("input-raw-data").addEventListener("input", () => {
@@ -2381,6 +2510,11 @@
       setImportSummaryVisible(false);
       document.getElementById("mapping-grid").textContent = "";
       lastPreviewPayload = null;
+      savePersistedState({
+        rawData: document.getElementById("input-raw-data").value,
+        previewPayload: null,
+        columnOverrides: null,
+      });
     });
 
     document.getElementById("upload-form").addEventListener("submit", async (e) => {
@@ -2404,6 +2538,12 @@
       setImportSummaryVisible(false);
       document.getElementById("mapping-grid").textContent = "";
       lastPreviewPayload = null;
+      savePersistedState({
+        businessName: "",
+        rawData: "",
+        previewPayload: null,
+        columnOverrides: null,
+      });
       showStatus("Upload input cleared.");
     });
 
@@ -2416,7 +2556,7 @@
     let cachedModels = [];
     let cachedItemsBySku = new Map();
     let cachedAlerts = { urgentSkus: [], healthySkus: [], dormantSkus: [] };
-    let selectedDemandSku = null;
+    let selectedDemandSku = loadPersistedState().demandSku || null;
 
     function regimeClass(regime) {
       if (regime === "SURGING") return "regime-tag is-surging";
@@ -2425,23 +2565,19 @@
       return "regime-tag";
     }
 
-    function renderSeasonalityBars(seasonality, seasonalityActive) {
-      const barsEl = document.getElementById("ins-season-bars");
-      const labelsEl = document.getElementById("ins-season-labels");
-      const noteEl = document.getElementById("ins-season-note");
+    function regimeLabel(regime) {
+      if (regime === "SURGING") return "Rising Fast";
+      if (regime === "DECAYING") return "Slowing";
+      if (regime === "VOLATILE") return "Up & Down";
+      if (regime === "DORMANT") return "No Recent Sales";
+      return "Steady";
+    }
+
+    function renderSevenColumnBars(barsEl, labelsEl, items, maxVal) {
       barsEl.textContent = "";
       labelsEl.textContent = "";
 
-      const arr = Array.isArray(seasonality) && seasonality.length === 7
-        ? seasonality
-        : [1, 1, 1, 1, 1, 1, 1];
-      const maxVal = Math.max(1.5, ...arr);
-
-      noteEl.textContent = seasonalityActive
-        ? "Active (>= 14 days history)"
-        : "Flat 1.00x baseline (< 14 days history)";
-
-      arr.forEach((mult, idx) => {
+      items.forEach((item) => {
         const col = document.createElement("div");
         col.className = "season-col";
 
@@ -2449,24 +2585,57 @@
         track.className = "season-bar-track";
 
         const fill = document.createElement("div");
-        const pct = Math.max(4, Math.min(100, Math.round((mult / maxVal) * 100)));
+        const pct = item.value <= 0 ? 0 : Math.max(4, Math.min(100, Math.round((item.value / maxVal) * 100)));
         fill.style.blockSize = pct + "%";
-        fill.className = "season-bar-fill" + (mult >= 1.1 ? " is-peak" : mult <= 0.88 ? " is-low" : "");
+        fill.className = "season-bar-fill" + (item.tone ? " " + item.tone : "");
 
         track.appendChild(fill);
         col.appendChild(track);
         barsEl.appendChild(col);
 
         const lbl = document.createElement("div");
-        const dayName = document.createElement("span");
-        dayName.textContent = WEEKDAYS[idx] || "";
-        const multSpan = document.createElement("span");
-        multSpan.className = "season-mult";
-        multSpan.textContent = Number(mult).toFixed(2) + "x";
-        lbl.appendChild(dayName);
-        lbl.appendChild(multSpan);
+        const topLbl = document.createElement("span");
+        topLbl.textContent = item.label;
+        const valSpan = document.createElement("span");
+        valSpan.className = "season-mult";
+        valSpan.textContent = item.displayValue;
+        lbl.appendChild(topLbl);
+        lbl.appendChild(valSpan);
         labelsEl.appendChild(lbl);
       });
+    }
+
+    function renderSeasonalityBars(seasonality, seasonalityActive) {
+      const panelEl = document.getElementById("ins-season-panel");
+      const barsEl = document.getElementById("ins-season-bars");
+      const labelsEl = document.getElementById("ins-season-labels");
+      const noteEl = document.getElementById("ins-season-note");
+
+      if (!seasonalityActive) {
+        barsEl.textContent = "";
+        labelsEl.textContent = "";
+        panelEl.hidden = true;
+        return;
+      }
+      panelEl.hidden = false;
+
+      const arr = Array.isArray(seasonality) && seasonality.length === 7
+        ? seasonality
+        : [1, 1, 1, 1, 1, 1, 1];
+      const maxVal = Math.max(1.5, ...arr);
+
+      noteEl.textContent = "Compared to daily average (1.00x)";
+      renderSevenColumnBars(
+        barsEl,
+        labelsEl,
+        arr.map((mult, idx) => ({
+          value: Number(mult) || 0,
+          label: WEEKDAYS[idx] || "",
+          displayValue: Number(mult).toFixed(2) + "x",
+          tone: mult >= 1.1 ? "is-peak" : mult <= 0.88 ? "is-low" : "",
+        })),
+        maxVal
+      );
     }
 
     function renderSalesSparkline(salesRows, model) {
@@ -2478,10 +2647,18 @@
 
       const rows = Array.isArray(salesRows) ? salesRows.slice(-45) : [];
       if (rows.length === 0) {
-        spanEl.textContent = "No recorded sales rows";
+        spanEl.textContent = "No past sales recorded";
+      } else if (rows.length === 1) {
+        spanEl.textContent = "1 day recorded (" + rows[0].saleDate + ")";
       } else {
-        spanEl.textContent = rows[0].saleDate + " to " + rows[rows.length - 1].saleDate + " (" + rows.length + " records)";
+        spanEl.textContent = rows[0].saleDate + " to " + rows[rows.length - 1].saleDate + " (" + rows.length + " days)";
       }
+
+      const hasChart = rows.length >= 2;
+      svg.style.display = hasChart ? "block" : "none";
+      forecastEl.style.borderBlockStart = hasChart ? "" : "none";
+      forecastEl.style.marginBlockStart = hasChart ? "" : "0";
+      forecastEl.style.paddingBlockStart = hasChart ? "" : "0";
 
       const ns = "http://www.w3.org/2000/svg";
       const w = 600;
@@ -2489,17 +2666,17 @@
       const padX = 8;
       const padY = 10;
 
-      // Baseline horizontal rule
-      const baseLine = document.createElementNS(ns, "line");
-      baseLine.setAttribute("x1", "0");
-      baseLine.setAttribute("y1", String(h - 4));
-      baseLine.setAttribute("x2", String(w));
-      baseLine.setAttribute("y2", String(h - 4));
-      baseLine.setAttribute("stroke", "#cfc6b4");
-      baseLine.setAttribute("stroke-width", "1");
-      svg.appendChild(baseLine);
+      if (hasChart) {
+        // Baseline horizontal rule
+        const baseLine = document.createElementNS(ns, "line");
+        baseLine.setAttribute("x1", "0");
+        baseLine.setAttribute("y1", String(h - 4));
+        baseLine.setAttribute("x2", String(w));
+        baseLine.setAttribute("y2", String(h - 4));
+        baseLine.setAttribute("stroke", "#cfc6b4");
+        baseLine.setAttribute("stroke-width", "1");
+        svg.appendChild(baseLine);
 
-      if (rows.length >= 2) {
         const vals = rows.map((r) => Number(r.unitsSold) || 0);
         const maxV = Math.max(1, ...vals);
         const stepX = (w - padX * 2) / (vals.length - 1);
@@ -2524,38 +2701,48 @@
         poly.setAttribute("stroke-width", "2.2");
         poly.setAttribute("points", points.join(" "));
         svg.appendChild(poly);
-      } else if (rows.length === 1) {
-        const dot = document.createElementNS(ns, "rect");
-        dot.setAttribute("x", String(w / 2 - 4));
-        dot.setAttribute("y", String(h / 2 - 4));
-        dot.setAttribute("width", "8");
-        dot.setAttribute("height", "8");
-        dot.setAttribute("fill", "#1b4332");
-        svg.appendChild(dot);
       }
 
       const fcast = Array.isArray(model && model.dailyForecast) ? model.dailyForecast.slice(0, 7) : [];
-      fcast.forEach((u, i) => {
-        const cell = document.createElement("div");
-        const day = document.createElement("span");
-        day.textContent = "D+" + (i + 1);
-        const val = document.createElement("strong");
-        val.textContent = Number(u).toFixed(1);
-        cell.appendChild(day);
-        cell.appendChild(val);
-        forecastEl.appendChild(cell);
-      });
+      if (fcast.length > 0) {
+        const vals = fcast.map((u) => Math.max(0, Number(u) || 0));
+        const avgVal = vals.reduce((s, v) => s + v, 0) / vals.length;
+        const maxForecast = Math.max(1, ...vals) * 1.15;
+
+        const barsWrap = document.createElement("div");
+        barsWrap.className = "season-bars";
+        barsWrap.setAttribute("role", "img");
+        barsWrap.setAttribute("aria-label", "Expected units sold per day for the next 7 days");
+
+        const labelsWrap = document.createElement("div");
+        labelsWrap.className = "season-labels";
+
+        renderSevenColumnBars(
+          barsWrap,
+          labelsWrap,
+          vals.map((u, i) => ({
+            value: u,
+            label: "Day " + (i + 1),
+            displayValue: u.toFixed(1),
+            tone: avgVal > 0 && u >= avgVal * 1.08 ? "is-peak" : avgVal > 0 && u <= avgVal * 0.92 ? "is-low" : "",
+          })),
+          maxForecast
+        );
+
+        forecastEl.appendChild(barsWrap);
+        forecastEl.appendChild(labelsWrap);
+      }
     }
 
     async function inspectDemandSku(sku, scrollToInspector = false) {
       const model = cachedModels.find((m) => m.sku === sku) || cachedModels[0];
       if (!model) return;
       selectedDemandSku = model.sku;
+      savePersistedState({ demandSku: model.sku });
 
       const selectInspect = document.getElementById("demand-sku-select");
-      const selectSale = document.getElementById("sale-sku-select");
       selectInspect.value = model.sku;
-      selectSale.value = model.sku;
+      document.getElementById("sale-sku-display").textContent = model.sku + " — " + model.name;
 
       document.querySelectorAll("#demand-table-body tr").forEach((tr) => {
         tr.classList.toggle("is-selected-row", tr.getAttribute("data-sku") === model.sku);
@@ -2563,7 +2750,7 @@
 
       if (scrollToInspector) {
         selectInspect.scrollIntoView({ behavior: "smooth", block: "center" });
-        showStatus("Inspecting " + model.sku + " — " + model.name + " (" + model.currentRegime + ").");
+        showStatus("Showing details for " + model.sku + " — " + model.name + " (" + regimeLabel(model.currentRegime) + ").");
       }
 
       const dateInput = document.getElementById("sale-date-input");
@@ -2577,27 +2764,26 @@
       const tag = document.createElement("span");
       tag.className = regimeClass(model.currentRegime);
       tag.textContent = model.transitionDetected && model.previousRegime
-        ? model.previousRegime + " -> " + model.currentRegime
-        : model.currentRegime;
+        ? regimeLabel(model.previousRegime) + " -> " + regimeLabel(model.currentRegime)
+        : regimeLabel(model.currentRegime);
       regimeEl.appendChild(tag);
 
-      document.getElementById("ins-zscore").textContent =
-        (model.zScore !== null && model.zScore !== undefined ? model.zScore.toFixed(2) : "N/A") +
-        " (" + (model.confidence || "LOW") + ")";
       document.getElementById("ins-stock").textContent =
-        model.currentStockUnits + " units (safety " + Number(model.safetyStock).toFixed(1) + ")";
+        model.currentStockUnits + " units (keep " + Math.round(Number(model.safetyStock)) + " min)";
       document.getElementById("ins-depletion").textContent =
         model.daysUntilDepletion === null || model.daysUntilDepletion === undefined
-          ? "Zero velocity"
-          : Number(model.daysUntilDepletion).toFixed(1) + "d (lead " + model.leadTimeDays + "d)";
+          ? "No recent sales"
+          : Number(model.daysUntilDepletion).toFixed(1) + " days (delivery takes " + model.leadTimeDays + "d)";
       document.getElementById("ins-avg-demand").textContent =
         Number(model.avgDailyDemand).toFixed(2) + " units/day";
-      document.getElementById("ins-alpha").textContent =
-        "a=" + Number(model.learnedAlpha).toFixed(2) + ", bias=" + Number(model.biasCorrection).toFixed(2) + "x";
-      document.getElementById("ins-acc").textContent =
-        model.accuracyPercent === null || model.accuracyPercent === undefined
-          ? "Pending (>=14d)"
-          : Number(model.accuracyPercent).toFixed(1) + "% (MAPE " + (Number(model.mape ?? 0) * 100).toFixed(1) + "%)";
+
+      const accRow = document.getElementById("ins-acc-row");
+      if (model.accuracyPercent === null || model.accuracyPercent === undefined) {
+        accRow.hidden = true;
+      } else {
+        accRow.hidden = false;
+        document.getElementById("ins-acc").textContent = Number(model.accuracyPercent).toFixed(1) + "%";
+      }
 
       const item = cachedItemsBySku.get(model.sku);
       if (item) {
@@ -2605,7 +2791,7 @@
           ? Math.round(((item.sellingPriceINR - item.unitCostINR) / item.sellingPriceINR) * 100)
           : 0;
         document.getElementById("ins-margin").textContent =
-          formatINR(item.unitCostINR) + " / " + formatINR(item.sellingPriceINR) + " (" + marginPct + "%)";
+          formatINR(item.unitCostINR) + " / " + formatINR(item.sellingPriceINR) + " (" + marginPct + "% margin)";
       } else {
         document.getElementById("ins-margin").textContent = "—";
       }
@@ -2631,12 +2817,12 @@
       const dormant = cachedAlerts.dormantSkus || [];
 
       document.getElementById("dm-total-skus").textContent = String(total);
-      document.getElementById("dm-asof").textContent = "As of " + ((cachedModels[0] && cachedModels[0].asOfDate) || "—");
+      document.getElementById("dm-asof").textContent = "Latest date: " + ((cachedModels[0] && cachedModels[0].asOfDate) || "—");
 
       const urgentEl = document.getElementById("dm-urgent-count");
       urgentEl.textContent = String(urgent.length);
       urgentEl.className = urgent.length > 0 ? "summary-cell-val is-urgent" : "summary-cell-val";
-      document.getElementById("dm-healthy-count").textContent = healthy.length + " healthy / " + dormant.length + " dormant";
+      document.getElementById("dm-healthy-count").textContent = healthy.length + " safe / " + dormant.length + " inactive";
 
       const normalAcc = cachedModels
         .filter((m) => typeof m.accuracyPercent === "number" && Number.isFinite(m.accuracyPercent))
@@ -2644,10 +2830,10 @@
       if (normalAcc.length > 0) {
         const avg = normalAcc.reduce((s, v) => s + v, 0) / normalAcc.length;
         document.getElementById("dm-avg-acc").textContent = avg.toFixed(1) + "%";
-        document.getElementById("dm-confidence-note").textContent = normalAcc.length + " of " + total + " SKUs calibrated";
+        document.getElementById("dm-confidence-note").textContent = normalAcc.length + " of " + total + " products measured";
       } else {
-        document.getElementById("dm-avg-acc").textContent = "Low Hist";
-        document.getElementById("dm-confidence-note").textContent = "< 14d history (cold-start EMA)";
+        document.getElementById("dm-avg-acc").textContent = "Needs 14d+";
+        document.getElementById("dm-confidence-note").textContent = "Not enough history yet";
       }
 
       const withDepletion = cachedModels
@@ -2664,90 +2850,55 @@
       } else {
         fastDaysEl.textContent = "—";
         fastDaysEl.className = "summary-cell-val";
-        document.getElementById("dm-fastest-sku").textContent = "No active sales velocity";
+        document.getElementById("dm-fastest-sku").textContent = "No active sales yet";
       }
 
-      // Urgent queue list
+      // Combined Urgent Stockout & SKU Health Table + Dropdowns
       const noUrgentEl = document.getElementById("dm-no-urgent");
-      const listEl = document.getElementById("dm-urgent-list");
-      listEl.textContent = "";
-      if (urgent.length === 0) {
-        noUrgentEl.hidden = false;
-      } else {
-        noUrgentEl.hidden = true;
-        urgent.forEach((u) => {
-          const row = document.createElement("div");
-          row.className = "urgent-row";
+      noUrgentEl.hidden = urgent.length > 0;
 
-          const left = document.createElement("div");
-          const head = document.createElement("div");
-          head.className = "urgent-sku-head";
-          const code = document.createElement("strong");
-          code.style.fontFamily = "var(--font-mono)";
-          code.textContent = u.sku;
-          const nm = document.createElement("span");
-          nm.textContent = u.name;
-          const rTag = document.createElement("span");
-          rTag.className = regimeClass(u.regime);
-          rTag.textContent = u.regime;
-          head.appendChild(code);
-          head.appendChild(nm);
-          head.appendChild(rTag);
+      const alertBySku = new Map();
+      const urgentOrder = new Map();
+      urgent.forEach((u, idx) => {
+        alertBySku.set(u.sku, { ...u, isUrgent: true });
+        urgentOrder.set(u.sku, idx);
+      });
+      healthy.forEach((h) => {
+        if (!alertBySku.has(h.sku)) alertBySku.set(h.sku, { ...h, isUrgent: false });
+      });
+      dormant.forEach((d) => {
+        if (!alertBySku.has(d.sku)) alertBySku.set(d.sku, { ...d, isUrgent: false });
+      });
 
-          const reason = document.createElement("div");
-          reason.className = "urgent-reason";
-          reason.textContent = u.reason;
-          left.appendChild(head);
-          left.appendChild(reason);
-
-          const stats = document.createElement("div");
-          stats.className = "urgent-stats";
-          const depText = u.daysUntilDepletion === null ? "N/A" : Number(u.daysUntilDepletion).toFixed(1) + "d left";
-          const slackText = u.slackDays === null ? "" : " | slack " + Number(u.slackDays).toFixed(1) + "d";
-          stats.textContent =
-            "Stock " + u.currentStockUnits + " | " + depText + slackText + " | Order " + u.recommendedOrderUnits + " u";
-
-          const actions = document.createElement("div");
-          actions.className = "action-row";
-          const btnInspect = document.createElement("button");
-          btnInspect.type = "button";
-          btnInspect.className = "btn-ledger is-sm";
-          btnInspect.textContent = "Inspect";
-          btnInspect.addEventListener("click", () => inspectDemandSku(u.sku, true));
-          const btnDraft = document.createElement("button");
-          btnDraft.type = "button";
-          btnDraft.className = "btn-ledger is-primary is-sm";
-          btnDraft.textContent = "Draft Restock →";
-          btnDraft.addEventListener("click", () => openRestockForSku(u.sku));
-          actions.appendChild(btnInspect);
-          actions.appendChild(btnDraft);
-
-          row.appendChild(left);
-          row.appendChild(stats);
-          row.appendChild(actions);
-          listEl.appendChild(row);
-        });
-      }
-
-      // SKU Dropdowns & All-SKU Table
       const selInspect = document.getElementById("demand-sku-select");
-      const selSale = document.getElementById("sale-sku-select");
       selInspect.textContent = "";
-      selSale.textContent = "";
 
       const tbody = document.getElementById("demand-table-body");
       tbody.textContent = "";
 
+      const sortedModels = [...cachedModels].sort((a, b) => {
+        const aUrg = urgentOrder.has(a.sku);
+        const bUrg = urgentOrder.has(b.sku);
+        if (aUrg !== bUrg) return aUrg ? -1 : 1;
+        if (aUrg && bUrg) return (urgentOrder.get(a.sku) ?? 0) - (urgentOrder.get(b.sku) ?? 0);
+        return (a.daysUntilDepletion ?? Infinity) - (b.daysUntilDepletion ?? Infinity);
+      });
+
       cachedModels.forEach((m) => {
-        [selInspect, selSale].forEach((sel) => {
-          const opt = document.createElement("option");
-          opt.value = m.sku;
-          opt.textContent = m.sku + " — " + m.name;
-          sel.appendChild(opt);
-        });
+        const opt = document.createElement("option");
+        opt.value = m.sku;
+        opt.textContent = m.sku + " — " + m.name;
+        selInspect.appendChild(opt);
+      });
+
+      sortedModels.forEach((m) => {
+        const alertInfo = alertBySku.get(m.sku);
 
         const tr = document.createElement("tr");
         tr.setAttribute("data-sku", m.sku);
+        if (alertInfo && alertInfo.isUrgent) {
+          tr.classList.add("is-urgent-row");
+        }
 
         const tdSku = document.createElement("td");
         tdSku.className = "is-code";
@@ -2755,42 +2906,54 @@
         tdSku.textContent = m.sku;
 
         const tdName = document.createElement("td");
+        tdName.className = "is-wrap";
         tdName.setAttribute("data-label", "Item Name");
-        tdName.textContent = m.name;
+        const nameDiv = document.createElement("div");
+        nameDiv.textContent = m.name;
+        tdName.appendChild(nameDiv);
+        if (alertInfo && alertInfo.reason) {
+          const reasonDiv = document.createElement("div");
+          reasonDiv.className = "field-hint";
+          reasonDiv.style.fontSize = "0.76rem";
+          reasonDiv.textContent = alertInfo.reason;
+          tdName.appendChild(reasonDiv);
+        }
 
         const tdRegime = document.createElement("td");
-        tdRegime.setAttribute("data-label", "Regime");
+        tdRegime.setAttribute("data-label", "Sales Trend");
         const regSpan = document.createElement("span");
         regSpan.className = regimeClass(m.currentRegime);
-        regSpan.textContent = m.currentRegime;
+        regSpan.textContent = regimeLabel(m.currentRegime);
         tdRegime.appendChild(regSpan);
-
-        const tdZ = document.createElement("td");
-        tdZ.className = "is-num";
-        tdZ.setAttribute("data-label", "Z-Score");
-        tdZ.textContent = m.zScore === null || m.zScore === undefined ? "—" : m.zScore.toFixed(2);
 
         const tdStock = document.createElement("td");
         tdStock.className = "is-num";
-        tdStock.setAttribute("data-label", "Stock");
+        tdStock.setAttribute("data-label", "In Stock");
         tdStock.textContent = String(m.currentStockUnits);
 
         const tdAvg = document.createElement("td");
         tdAvg.className = "is-num";
-        tdAvg.setAttribute("data-label", "Avg / Day");
+        tdAvg.setAttribute("data-label", "Sold / Day");
         tdAvg.textContent = Number(m.avgDailyDemand).toFixed(2);
 
         const tdDep = document.createElement("td");
         tdDep.className = "is-num";
-        tdDep.setAttribute("data-label", "Depletion");
+        tdDep.setAttribute("data-label", "Runs Out In");
         tdDep.textContent = m.daysUntilDepletion === null || m.daysUntilDepletion === undefined
           ? "—"
           : Number(m.daysUntilDepletion).toFixed(1) + "d";
 
+        const tdSlack = document.createElement("td");
+        tdSlack.className = "is-num";
+        tdSlack.setAttribute("data-label", "Buffer Left");
+        tdSlack.textContent = alertInfo && alertInfo.slackDays !== null && alertInfo.slackDays !== undefined
+          ? Number(alertInfo.slackDays).toFixed(1) + "d"
+          : "—";
+
         const tdSafety = document.createElement("td");
         tdSafety.className = "is-num";
-        tdSafety.setAttribute("data-label", "Safety");
-        tdSafety.textContent = Number(m.safetyStock).toFixed(1);
+        tdSafety.setAttribute("data-label", "Safety Stock");
+        tdSafety.textContent = String(Math.round(Number(m.safetyStock)));
 
         const tdOrder = document.createElement("td");
         tdOrder.className = "is-num";
@@ -2801,25 +2964,34 @@
         tdAcc.className = "is-num";
         tdAcc.setAttribute("data-label", "Accuracy");
         tdAcc.textContent = m.accuracyPercent === null || m.accuracyPercent === undefined
-          ? "Low (<14d)"
+          ? "Needs 14d+"
           : Number(m.accuracyPercent).toFixed(1) + "%";
 
         const tdAct = document.createElement("td");
-        tdAct.setAttribute("data-label", "Inspect");
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-ledger is-sm";
-        btn.textContent = "Inspect";
-        btn.addEventListener("click", () => inspectDemandSku(m.sku, true));
-        tdAct.appendChild(btn);
+        tdAct.setAttribute("data-label", "Actions");
+        const actWrap = document.createElement("div");
+        actWrap.className = "feedback-controls";
+        const btnInspect = document.createElement("button");
+        btnInspect.type = "button";
+        btnInspect.className = "btn-ledger is-sm";
+        btnInspect.textContent = "Inspect";
+        btnInspect.addEventListener("click", () => inspectDemandSku(m.sku, true));
+        const btnDraft = document.createElement("button");
+        btnDraft.type = "button";
+        btnDraft.className = "btn-ledger is-primary is-sm";
+        btnDraft.textContent = "Draft Restock →";
+        btnDraft.addEventListener("click", () => openRestockForSku(m.sku));
+        actWrap.appendChild(btnInspect);
+        actWrap.appendChild(btnDraft);
+        tdAct.appendChild(actWrap);
 
         tr.appendChild(tdSku);
         tr.appendChild(tdName);
         tr.appendChild(tdRegime);
-        tr.appendChild(tdZ);
         tr.appendChild(tdStock);
         tr.appendChild(tdAvg);
         tr.appendChild(tdDep);
+        tr.appendChild(tdSlack);
         tr.appendChild(tdSafety);
         tr.appendChild(tdOrder);
         tr.appendChild(tdAcc);
@@ -2879,13 +3051,13 @@
     document.getElementById("record-sale-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btn-record-sale");
-      const sku = document.getElementById("sale-sku-select").value;
+      const sku = selectedDemandSku || document.getElementById("demand-sku-select").value;
       const unitsSold = Number(document.getElementById("sale-units-input").value);
       const saleDate = document.getElementById("sale-date-input").value;
       const fb = document.getElementById("sale-feedback");
 
       if (!sku || !Number.isFinite(unitsSold) || unitsSold <= 0) {
-        fb.textContent = "Enter a valid SKU and positive units sold.";
+        fb.textContent = "Select a product and enter positive units sold.";
         fb.hidden = false;
         return;
       }
@@ -2906,9 +3078,9 @@
         selectedDemandSku = sku;
         const m = data.adaptedModel;
         fb.textContent =
-          "Recorded " + unitsSold + " units for " + sku + " on " + saleDate +
-          ". New stock: " + data.updatedItem.currentStockUnits +
-          (m ? " | Regime: " + m.currentRegime + " (avg " + Number(m.avgDailyDemand).toFixed(2) + "/day)." : ".");
+          "Saved sale of " + unitsSold + " units for " + sku + " on " + saleDate +
+          ". Stock left: " + data.updatedItem.currentStockUnits +
+          (m ? " | Trend: " + regimeLabel(m.currentRegime) + " (avg " + Number(m.avgDailyDemand).toFixed(2) + "/day)." : ".");
         fb.hidden = false;
         await refreshShell();
         await loadDemandTab();
@@ -2922,7 +3094,7 @@
 
     // Step 4A: Restock Ranking & Learned Decision Weights
     let currentQuotes = [];
-    let selectedRestockSku = null;
+    let selectedRestockSku = loadPersistedState().restockSku || null;
 
     function syncWeightSlidersUI(weights) {
       const cRaw = Number(weights.costWeight ?? 0.34);
@@ -2940,7 +3112,7 @@
 
       const fbCount = weights.feedbackCount ?? 0;
       document.getElementById("wt-feedback-meta").textContent =
-        fbCount + " approval/rejection feedback event(s) learned";
+        "Learned from " + fbCount + " past choice" + (fbCount === 1 ? "" : "s");
     }
 
     function updateWeightBarPreview() {
@@ -2974,6 +3146,7 @@
         currentQuotes = [];
       }
       renderQuotesEditorTable();
+      savePersistedState({ restockQuotes: { sku, quotes: currentQuotes } });
     }
 
     function renderQuotesEditorTable() {
@@ -2983,7 +3156,7 @@
         const tr = document.createElement("tr");
         const td = document.createElement("td");
         td.colSpan = 5;
-        td.textContent = "No INR cost found for this SKU in SQLite — upload unit cost INR to generate wholesale comparison quotes.";
+        td.textContent = "No buying cost found for this product — add a unit cost in your store file to compare suppliers.";
         tr.appendChild(td);
         tbody.appendChild(tr);
         return;
@@ -3014,12 +3187,14 @@
           const val = Number(inCost.value);
           if (inCost.value.trim() !== "" && Number.isFinite(val) && val > 0) {
             currentQuotes[idx].unitCostINR = Math.round(val * 100) / 100;
+            savePersistedState({ restockQuotes: { sku: selectedRestockSku, quotes: currentQuotes } });
           }
         });
         inCost.addEventListener("change", () => {
           const clean = Math.max(0.01, Math.round((Number(inCost.value) || 0.01) * 100) / 100);
           currentQuotes[idx].unitCostINR = clean;
           inCost.value = String(clean);
+          savePersistedState({ restockQuotes: { sku: selectedRestockSku, quotes: currentQuotes } });
         });
         tdCost.appendChild(inCost);
 
@@ -3037,12 +3212,14 @@
           const val = Number(inLead.value);
           if (inLead.value.trim() !== "" && Number.isFinite(val) && val >= 1) {
             currentQuotes[idx].leadTimeDays = Math.round(val);
+            savePersistedState({ restockQuotes: { sku: selectedRestockSku, quotes: currentQuotes } });
           }
         });
         inLead.addEventListener("change", () => {
           const clean = Math.max(1, Math.round(Number(inLead.value) || 1));
           currentQuotes[idx].leadTimeDays = clean;
           inLead.value = String(clean);
+          savePersistedState({ restockQuotes: { sku: selectedRestockSku, quotes: currentQuotes } });
         });
         tdLead.appendChild(inLead);
 
@@ -3061,6 +3238,7 @@
           const val = Number(inRel.value);
           if (inRel.value.trim() !== "" && Number.isFinite(val)) {
             currentQuotes[idx].reliabilityRating = Math.min(1, Math.max(0.1, Math.round(val * 100) / 100));
+            savePersistedState({ restockQuotes: { sku: selectedRestockSku, quotes: currentQuotes } });
           }
         });
         inRel.addEventListener("change", () => {
@@ -3068,6 +3246,7 @@
           const clean = Math.min(1, Math.max(0.1, Number.isFinite(raw) && inRel.value.trim() !== "" ? Math.round(raw * 100) / 100 : 0.8));
           currentQuotes[idx].reliabilityRating = clean;
           inRel.value = clean.toFixed(2);
+          savePersistedState({ restockQuotes: { sku: selectedRestockSku, quotes: currentQuotes } });
         });
         tdRel.appendChild(inRel);
 
@@ -3086,7 +3265,7 @@
       selectedRestockSku = sku;
       const btn = document.getElementById("btn-run-restock");
       btn.disabled = true;
-      showStatus("Ranking Indian suppliers for " + sku + " & requesting Adaption AI briefing...");
+      showStatus("Comparing suppliers for " + sku + "...");
       try {
         const res = await fetch("/api/restock/explain", {
           method: "POST",
@@ -3095,18 +3274,133 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          showStatus(data.error || "Failed to rank suppliers.");
+          showStatus(data.error || "Failed to compare suppliers.");
           return;
         }
         renderRestockResult(data);
-        showStatus(
-          "Ranked " + (data.rankedSuppliers || []).length + " Indian suppliers for " + sku +
-          (data.usedAI ? " with Adaption AI Owner Briefing." : " (local deterministic briefing).")
-        );
+        savePersistedState({ restockSku: sku, restockResult: { sku, result: data } });
+        showStatus("Compared " + (data.rankedSuppliers || []).length + " suppliers for " + sku + ".");
       } catch {
-        showStatus("Network error while ranking suppliers.");
+        showStatus("Network error while comparing suppliers.");
       } finally {
         btn.disabled = false;
+      }
+    }
+
+    function formatStrengthLabel(strength) {
+      const s = String(strength || "").toUpperCase();
+      if (s === "COST") return "Lower Price";
+      if (s === "SPEED") return "Fast Delivery";
+      if (s === "RELIABILITY") return "Reliable";
+      return s || "Balanced";
+    }
+
+    function appendRichInline(parentEl, text) {
+      const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`|₹\s?[\d,]+(?:\.\d+)?)/g;
+      let lastIdx = 0;
+      let match;
+      while ((match = tokenRe.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          parentEl.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+        }
+        const tok = match[0];
+        if (tok.startsWith("**") && tok.endsWith("**")) {
+          const strong = document.createElement("strong");
+          strong.textContent = tok.slice(2, -2);
+          parentEl.appendChild(strong);
+        } else if (tok.startsWith("`") && tok.endsWith("`")) {
+          const code = document.createElement("code");
+          code.textContent = tok.slice(1, -1);
+          parentEl.appendChild(code);
+        } else {
+          const strong = document.createElement("strong");
+          strong.textContent = tok;
+          parentEl.appendChild(strong);
+        }
+        lastIdx = tokenRe.lastIndex;
+      }
+      if (lastIdx < text.length) {
+        parentEl.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+    }
+
+    function renderFormattedText(containerEl, rawText) {
+      containerEl.textContent = "";
+      const raw = String(rawText || "").trim();
+      if (!raw) {
+        const p = document.createElement("p");
+        p.textContent = "—";
+        containerEl.appendChild(p);
+        return;
+      }
+
+      const rawLines = raw
+        .split(/\r?\n+/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      let items = [];
+      if (rawLines.length > 1) {
+        items = rawLines;
+      } else {
+        const numberedSplit = raw
+          .split(/\s+(?=\d+[.)]\s+)/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (numberedSplit.length > 1) {
+          items = numberedSplit;
+        } else {
+          items = raw
+            .split(/(?<!\d)(?<!Rs)(?<!e\.g)(?<!i\.e)[.!?](?=\s+[A-Za-z0-9₹])/i)
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((s) => (/[.!?:]$/.test(s) ? s : s + "."));
+        }
+      }
+
+      const cleaned = items.map((l) => l.replace(/^(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+      if (cleaned.length > 1) {
+        let listItems = cleaned;
+        if (cleaned[0].endsWith(":")) {
+          const lead = document.createElement("p");
+          lead.className = "brain-lead";
+          appendRichInline(lead, cleaned[0]);
+          containerEl.appendChild(lead);
+          listItems = cleaned.slice(1);
+        }
+        if (listItems.length > 0) {
+          const ul = document.createElement("ul");
+          ul.className = "briefing-list";
+          listItems.forEach((pt) => {
+            const li = document.createElement("li");
+            appendRichInline(li, pt);
+            ul.appendChild(li);
+          });
+          containerEl.appendChild(ul);
+        }
+      } else {
+        const p = document.createElement("p");
+        appendRichInline(p, cleaned[0] || raw);
+        containerEl.appendChild(p);
+      }
+    }
+
+    function renderFormattedBriefing(summaryText, confidenceReason) {
+      const bodyEl = document.getElementById("rk-briefing-text");
+      const reasonEl = document.getElementById("rk-confidence-reason");
+      renderFormattedText(bodyEl, summaryText);
+
+      const reason = String(confidenceReason || "").trim();
+      if (reason) {
+        reasonEl.textContent = "";
+        const b = document.createElement("strong");
+        b.textContent = "Why this pick: ";
+        reasonEl.appendChild(b);
+        reasonEl.appendChild(document.createTextNode(reason));
+        reasonEl.hidden = false;
+      } else {
+        reasonEl.textContent = "";
+        reasonEl.hidden = true;
       }
     }
 
@@ -3118,13 +3412,13 @@
       document.getElementById("rk-top-supplier").textContent =
         ord.supplierName || (missingQuotesForOrder ? "No Valid Quotes (Missing Cost)" : "No Order Needed");
       document.getElementById("rk-top-id").textContent =
-        ord.supplierId || (missingQuotesForOrder ? "Provide unit cost INR in CSV" : "Stock covers horizon");
+        ord.supplierId || (missingQuotesForOrder ? "Add buying cost in your file" : "Enough stock for now");
       document.getElementById("rk-units").textContent = String(ord.units ?? 0) + " units";
       document.getElementById("rk-arrival").textContent = ord.expectedArrivalDays
-        ? "Expected arrival: " + ord.expectedArrivalDays + "d"
+        ? "Arrives in " + ord.expectedArrivalDays + " days"
         : missingQuotesForOrder
-          ? "No supplier lead time available"
-          : "Healthy coverage";
+          ? "No delivery time available"
+          : "No order needed";
       document.getElementById("rk-total-inr").textContent =
         ord.estimatedCost !== null && ord.estimatedCost !== undefined
           ? formatINR(ord.estimatedCost)
@@ -3132,20 +3426,19 @@
             ? "N/A"
             : formatINR(0);
       document.getElementById("rk-boost-note").textContent = rec.speedBoostApplied
-        ? "Urgent Surge Speed Boost active"
-        : "Standard learned weights applied";
+        ? "Fast delivery prioritized (urgent item)"
+        : "Based on your saved priorities";
 
-      document.getElementById("rk-engine").textContent = rec.usedAI ? "Adaption AI Stack" : "Deterministic Math";
       const wu = rec.weightsUsed || {};
+      const cPct = Math.round((wu.costWeight || 0) * 100);
+      const sPct = Math.round((wu.speedWeight || 0) * 100);
+      const rPct = Math.round((wu.reliabilityWeight || 0) * 100);
+      document.getElementById("rk-engine").textContent =
+        cPct + "% Price · " + sPct + "% Speed";
       document.getElementById("rk-weights-used").textContent =
-        "C " + Math.round((wu.costWeight || 0) * 100) + "% / S " +
-        Math.round((wu.speedWeight || 0) * 100) + "% / R " +
-        Math.round((wu.reliabilityWeight || 0) * 100) + "%";
+        rPct + "% Reliability" + (rec.speedBoostApplied ? " (Urgent boost)" : "");
 
-      document.getElementById("rk-briefing-text").textContent = rec.summary || "—";
-      document.getElementById("rk-confidence-reason").textContent = rec.confidenceReason
-        ? "Confidence check: " + rec.confidenceReason
-        : "";
+      renderFormattedBriefing(rec.summary, rec.confidenceReason);
       const waBtn = document.getElementById("rk-whatsapp-btn");
       if (waBtn) {
         if (rec.whatsappUrl) {
@@ -3165,51 +3458,46 @@
 
         const tdRank = document.createElement("td");
         tdRank.className = "is-code";
-        tdRank.setAttribute("data-label", "Rank");
+        tdRank.setAttribute("data-label", "#");
         tdRank.textContent = "#" + s.rank;
 
         const tdSup = document.createElement("td");
         tdSup.setAttribute("data-label", "Supplier");
         tdSup.textContent = s.name + " (" + s.supplierId + ")";
 
-        const tdScore = document.createElement("td");
-        tdScore.className = "is-num";
-        tdScore.setAttribute("data-label", "Score");
-        tdScore.textContent = Number(s.score).toFixed(3);
-
         const tdUnit = document.createElement("td");
         tdUnit.className = "is-num";
-        tdUnit.setAttribute("data-label", "Unit INR");
+        tdUnit.setAttribute("data-label", "Price / Unit");
         tdUnit.textContent = formatINR(s.unitCostINR);
 
         const tdTotal = document.createElement("td");
         tdTotal.className = "is-num";
-        tdTotal.setAttribute("data-label", "Total INR");
+        tdTotal.setAttribute("data-label", "Total Cost");
         tdTotal.textContent = formatINR(s.totalCostINR);
 
         const tdLead = document.createElement("td");
         tdLead.className = "is-num";
-        tdLead.setAttribute("data-label", "Lead (d)");
+        tdLead.setAttribute("data-label", "Delivery");
         tdLead.textContent = s.leadTimeDays + "d";
 
         const tdRel = document.createElement("td");
         tdRel.className = "is-num";
-        tdRel.setAttribute("data-label", "Rel (%)");
+        tdRel.setAttribute("data-label", "Reliability");
         tdRel.textContent = Math.round((s.reliabilityRating || 0) * 100) + "%";
 
         const tdStr = document.createElement("td");
-        tdStr.setAttribute("data-label", "Top Strength");
+        tdStr.setAttribute("data-label", "Best For");
         const strTag = document.createElement("span");
         strTag.className = "regime-tag";
-        strTag.textContent = String(s.topStrength || "").toUpperCase();
+        strTag.textContent = formatStrengthLabel(s.topStrength);
         tdStr.appendChild(strTag);
 
         const tdCov = document.createElement("td");
-        tdCov.setAttribute("data-label", "Coverage");
+        tdCov.setAttribute("data-label", "Arrives On Time?");
         const covTag = document.createElement("span");
         if (s.arrivesBeforeStockout === false) {
           covTag.className = "regime-tag is-decaying";
-          covTag.textContent = "Stockout Risk";
+          covTag.textContent = "May Run Out First";
         } else if (s.arrivesBeforeStockout === true) {
           covTag.className = "regime-tag";
           covTag.textContent = "On Time";
@@ -3220,7 +3508,7 @@
         tdCov.appendChild(covTag);
 
         const tdFb = document.createElement("td");
-        tdFb.setAttribute("data-label", "Owner Feedback");
+        tdFb.setAttribute("data-label", "Your Choice");
         const wrap = document.createElement("div");
         wrap.className = "feedback-controls";
 
@@ -3242,7 +3530,6 @@
 
         tr.appendChild(tdRank);
         tr.appendChild(tdSup);
-        tr.appendChild(tdScore);
         tr.appendChild(tdUnit);
         tr.appendChild(tdTotal);
         tr.appendChild(tdLead);
@@ -3270,7 +3557,7 @@
       if (!sku) return;
 
       setRestockBusy(true);
-      showStatus("Saving " + action + " feedback for " + supplierId + " into SQLite weights...");
+      showStatus("Saving your choice and updating supplier priorities...");
       try {
         const res = await fetch("/api/restock/feedback", {
           method: "POST",
@@ -3285,7 +3572,7 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          showStatus(data.error || "Feedback failed.");
+          showStatus(data.error || "Could not save your choice.");
           return;
         }
         if (data.updatedWeights) {
@@ -3293,9 +3580,7 @@
         }
         await refreshShell();
         await runRestockRanking();
-        showStatus(
-          "Learned from " + action + " on " + supplierId + " (total events: " + (data.feedbackCount ?? 0) + ")."
-        );
+        showStatus("Updated your supplier priorities from that choice.");
       } catch {
         showStatus("Network error while saving feedback.");
       } finally {
@@ -3346,8 +3631,28 @@
         const nextSku = sorted.some((m) => m.sku === prev) ? prev : sorted[0].sku;
         sel.value = nextSku;
         selectedRestockSku = nextSku;
-        if (opts.forceSeed || currentQuotes.length === 0 || prev !== nextSku) {
+        savePersistedState({ restockSku: nextSku });
+        const savedRestock = loadPersistedState();
+        if (
+          !opts.forceSeed &&
+          currentQuotes.length === 0 &&
+          savedRestock.restockQuotes &&
+          savedRestock.restockQuotes.sku === nextSku &&
+          Array.isArray(savedRestock.restockQuotes.quotes) &&
+          savedRestock.restockQuotes.quotes.length > 0
+        ) {
+          currentQuotes = savedRestock.restockQuotes.quotes;
+          renderQuotesEditorTable();
+        } else if (opts.forceSeed || currentQuotes.length === 0 || prev !== nextSku) {
           await seedDefaultQuotesForSku(nextSku);
+        }
+        if (
+          !opts.forceSeed &&
+          savedRestock.restockResult &&
+          savedRestock.restockResult.sku === nextSku &&
+          savedRestock.restockResult.result
+        ) {
+          renderRestockResult(savedRestock.restockResult.result);
         }
       } catch {
         showStatus("Failed to load Restock & Weights workspace.");
@@ -3396,19 +3701,24 @@
       const c = Number(document.getElementById("slider-cost").value) || 0;
       const s = Number(document.getElementById("slider-speed").value) || 0;
       const r = Number(document.getElementById("slider-rel").value) || 0;
-      await saveWeightsPayload(c, s, r, "Saved normalized weights to SQLite.");
+      await saveWeightsPayload(c, s, r, "Saved your priorities.");
     });
 
     document.getElementById("btn-reset-weights").addEventListener("click", async () => {
-      await saveWeightsPayload(34, 33, 33, "Reset to balanced 34% / 33% / 33%.");
+      await saveWeightsPayload(34, 33, 33, "Reset to equal priorities (34% / 33% / 33%).");
     });
 
     document.getElementById("btn-refresh-restock").addEventListener("click", loadRestockTab);
     document.getElementById("btn-restock-goto-upload").addEventListener("click", () => {
       selectTab(document.getElementById("tab-upload"), true);
     });
+    document.getElementById("reject-trait-select").addEventListener("change", (e) => {
+      savePersistedState({ rejectTrait: e.target.value });
+    });
+
     document.getElementById("restock-sku-select").addEventListener("change", async (e) => {
       selectedRestockSku = e.target.value;
+      savePersistedState({ restockSku: selectedRestockSku, restockResult: null });
       await seedDefaultQuotesForSku(selectedRestockSku);
       document.getElementById("restock-result-band").hidden = true;
     });
@@ -3447,7 +3757,15 @@
       }
     }
 
-    function appendBrainEntry(queryText, resData) {
+    function formatBrainIntentLabel(intent) {
+      if (intent === "STOCKOUT_CHECK") return "Stockout Check";
+      if (intent === "RESTOCK_RECOMMENDATION") return "Reorder Advice";
+      if (intent === "DEMAND_EXPLANATION") return "Sales Insight";
+      if (intent === "PREFERENCE_UPDATE") return "Preference Saved";
+      return "Answer";
+    }
+
+    function appendBrainEntry(queryText, resData, opts = {}) {
       document.getElementById("brain-empty").hidden = true;
       const container = document.getElementById("brain-history-list");
 
@@ -3456,77 +3774,107 @@
 
       const qEl = document.createElement("p");
       qEl.className = "brain-q";
-      qEl.textContent = "Q: " + queryText;
+      qEl.textContent = queryText;
 
       const meta = document.createElement("div");
       meta.className = "brain-meta";
 
       const intentTag = document.createElement("span");
       intentTag.className = "regime-tag";
-      intentTag.textContent = resData.intent || "ANSWER";
-
-      const engTag = document.createElement("span");
-      engTag.textContent = resData.usedAI ? "Engine: Adaption AI Stack" : "Engine: Keyword Fallback";
-
-      const urgTag = document.createElement("span");
-      urgTag.textContent = "Urgency: " + (resData.urgencyOverride || "NONE") + " | Horizon: " + (resData.horizonDays || 7) + "d";
-
+      intentTag.textContent = formatBrainIntentLabel(resData.intent);
       meta.appendChild(intentTag);
-      meta.appendChild(engTag);
-      meta.appendChild(urgTag);
 
-      const aEl = document.createElement("p");
+      if (resData.urgencyOverride === "SPEED_FIRST" || resData.urgencyOverride === "COST_FIRST") {
+        const urgTag = document.createElement("span");
+        urgTag.className = resData.urgencyOverride === "SPEED_FIRST" ? "regime-tag is-decaying" : "regime-tag";
+        urgTag.textContent = resData.urgencyOverride === "SPEED_FIRST" ? "Urgent Delivery" : "Cost Saving";
+        meta.appendChild(urgTag);
+      }
+
+      const aEl = document.createElement("div");
       aEl.className = "brain-a";
-      aEl.textContent = resData.answer || "—";
+      renderFormattedText(aEl, resData.answer || "—");
 
       entry.appendChild(qEl);
       entry.appendChild(meta);
       entry.appendChild(aEl);
 
-      // Optional compact structured breakdown if urgentSkus, recommendation, or targetModel/storeSummary exists
-      if (resData.data && Array.isArray(resData.data.urgentSkus) && resData.data.urgentSkus.length > 0) {
+      if (resData.rememberedHabitNote) {
+        const savedNote = document.createElement("div");
+        savedNote.className = "brain-habit-saved";
+        const b = document.createElement("strong");
+        b.textContent = "Saved preference: ";
+        savedNote.appendChild(b);
+        savedNote.appendChild(document.createTextNode(resData.rememberedHabitNote));
+        entry.appendChild(savedNote);
+      }
+
+      function addBrainFacts(title, facts) {
         const sub = document.createElement("div");
-        sub.className = "field-hint";
-        sub.style.marginBlockStart = "0.5rem";
-        sub.textContent = "SQLite items flagged: " + resData.data.urgentSkus
-          .map((u) => u.sku + " (" + u.daysUntilDepletion + "d left, order " + u.recommendedOrderUnits + ")")
-          .join(" | ");
+        sub.className = "brain-sub";
+        const lbl = document.createElement("span");
+        lbl.className = "brain-sub-title";
+        lbl.textContent = title;
+        const grid = document.createElement("div");
+        grid.className = "brain-fact-grid";
+        facts.forEach((f) => {
+          const pill = document.createElement("span");
+          pill.className = "brain-fact-pill";
+          if (f.label) {
+            const strong = document.createElement("strong");
+            strong.textContent = f.label;
+            pill.appendChild(strong);
+          }
+          pill.appendChild(document.createTextNode(f.value));
+          grid.appendChild(pill);
+        });
+        sub.appendChild(lbl);
+        sub.appendChild(grid);
         entry.appendChild(sub);
+      }
+
+      if (resData.data && Array.isArray(resData.data.urgentSkus) && resData.data.urgentSkus.length > 0) {
+        addBrainFacts(
+          "Items Running Low",
+          resData.data.urgentSkus.map((u) => ({
+            label: u.sku,
+            value: u.daysUntilDepletion + "d left · order " + u.recommendedOrderUnits + " u",
+          }))
+        );
       } else if (resData.data && resData.data.recommendation && resData.data.recommendation.recommendedOrder) {
         const ro = resData.data.recommendation.recommendedOrder;
-        const sub = document.createElement("div");
-        sub.className = "field-hint";
-        sub.style.marginBlockStart = "0.5rem";
         const costLabel =
           ro.estimatedCost !== null && ro.estimatedCost !== undefined
             ? formatINR(ro.estimatedCost)
             : "Cost N/A";
-        sub.textContent =
-          "Top supplier math: " + (ro.supplierName || ro.supplierId || "No quotes") +
-          " | " + ro.units + " units | " + costLabel +
-          " | Arrives in " + (ro.expectedArrivalDays ?? "—") + "d";
-        entry.appendChild(sub);
+        addBrainFacts("Suggested Order", [
+          { label: "Supplier", value: ro.supplierName || ro.supplierId || "No quotes" },
+          { label: "Qty", value: ro.units + " units" },
+          { label: "Total", value: costLabel },
+          { label: "Arrives", value: (ro.expectedArrivalDays ?? "—") + "d" },
+        ]);
       } else if (resData.data && resData.data.targetModel) {
         const tm = resData.data.targetModel;
-        const sub = document.createElement("div");
-        sub.className = "field-hint";
-        sub.style.marginBlockStart = "0.5rem";
-        sub.textContent =
-          "SQLite Telemetry (" + tm.sku + "): Stock " + tm.currentStockUnits +
-          " | Avg " + tm.avgDailyDemand + "/d | Regime " + tm.currentRegime;
-        entry.appendChild(sub);
+        addBrainFacts("Product Snapshot (" + tm.sku + ")", [
+          { label: "In Stock", value: tm.currentStockUnits + " units" },
+          { label: "Pace", value: tm.avgDailyDemand + "/day" },
+          { label: "Trend", value: regimeLabel(tm.currentRegime) },
+        ]);
       } else if (resData.data && resData.data.storeSummary && resData.data.storeSummary.topByDailyRevenueSku) {
         const ss = resData.data.storeSummary;
-        const sub = document.createElement("div");
-        sub.className = "field-hint";
-        sub.style.marginBlockStart = "0.5rem";
-        sub.textContent =
-          "SQLite Store Snapshot: Daily Rev " + formatINR(ss.totalDailyRevenueINR || 0) +
-          " | Top Revenue SKU: " + ss.topByDailyRevenueSku;
-        entry.appendChild(sub);
+        addBrainFacts("Store Snapshot", [
+          { label: "Daily Sales", value: formatINR(ss.totalDailyRevenueINR || 0) },
+          { label: "Top Seller", value: ss.topByDailyRevenueSku },
+        ]);
       }
 
       container.prepend(entry);
+      if (!opts.skipPersist) {
+        const cur = loadPersistedState();
+        const history = Array.isArray(cur.brainHistory) ? cur.brainHistory : [];
+        history.push({ query: queryText, resData });
+        savePersistedState({ brainHistory: history.slice(-30) });
+      }
     }
 
     document.querySelectorAll("[data-brain-prompt]").forEach((btn) => {
@@ -3534,6 +3882,7 @@
         const txt = btn.getAttribute("data-brain-prompt");
         if (txt) {
           document.getElementById("brain-query-input").value = txt;
+          savePersistedState({ brainDraftQuery: txt });
           document.getElementById("brain-query-input").focus();
         }
       });
@@ -3550,7 +3899,7 @@
       const errText = document.getElementById("brain-error-text");
       errBanner.hidden = true;
       btn.disabled = true;
-      showStatus("Consulting Owner's Second Brain (Adaption AI Stack + verified SQLite store math)...");
+      showStatus("Looking up your store numbers...");
       try {
         const res = await fetch("/api/brain/ask", {
           method: "POST",
@@ -3562,17 +3911,18 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          const msg = data.error || "Second Brain query failed.";
+          const msg = data.error || "Could not get an answer right now.";
           errText.textContent = msg;
           errBanner.hidden = false;
           showStatus(msg);
           return;
         }
         appendBrainEntry(query, data);
+        savePersistedState({ brainDraftQuery: "" });
         await loadBrainHabits();
-        showStatus("Second Brain answered (" + data.intent + viaSafeText(data.usedAI) + ").");
+        showStatus("Answer ready (" + formatBrainIntentLabel(data.intent) + ").");
       } catch {
-        const msg = "Network error while querying Second Brain.";
+        const msg = "Network error while checking your store question.";
         errText.textContent = msg;
         errBanner.hidden = false;
         showStatus(msg);
@@ -3581,14 +3931,18 @@
       }
     });
 
-    function viaSafeText(usedAI) {
-      return usedAI ? " via Adaption AI" : " via offline fallback";
-    }
+    document.getElementById("brain-query-input").addEventListener("input", (e) => {
+      savePersistedState({ brainDraftQuery: e.target.value });
+    });
+    document.getElementById("brain-extra-habit").addEventListener("input", (e) => {
+      savePersistedState({ brainDraftHabit: e.target.value });
+    });
 
     document.getElementById("btn-refresh-habits").addEventListener("click", loadBrainHabits);
     document.getElementById("btn-clear-brain").addEventListener("click", () => {
       document.getElementById("brain-history-list").textContent = "";
       document.getElementById("brain-empty").hidden = false;
+      savePersistedState({ brainHistory: [] });
     });
 
     async function refreshAll() {
@@ -3622,30 +3976,28 @@
 
       document.getElementById("dp-spend-val").textContent = formatInr(data.dpTotalSpendINR);
       document.getElementById("dp-spend-sub").textContent =
-        "Uncapped need: " + formatInr(data.uncappedTotalCostINR) +
-        " | Unused: " + formatInr(data.budgetRemainingINR);
+        "Full need: " + formatInr(data.uncappedTotalCostINR) +
+        " · Unused: " + formatInr(data.budgetRemainingINR);
 
       document.getElementById("dp-profit-val").textContent = formatInr(data.totalProtectedProfitINR);
       document.getElementById("dp-profit-sub").textContent =
-        (data.profitCoveragePct || 0) + "% of uncapped (" + formatInr(data.uncappedProtectedProfitINR) + ")";
+        (data.profitCoveragePct || 0) + "% of full profit (" + formatInr(data.uncappedProtectedProfitINR) + ")";
 
       const fundedCount = (data.skusFundedFull || 0) + (data.skusFundedPartial || 0);
       document.getElementById("dp-covered-val").textContent =
         fundedCount + " / " + (data.skusTotalNeedingRestock || 0);
       document.getElementById("dp-covered-sub").textContent =
-        (data.skusDowngradedSupplier || 0) + " switched vendor, " + (data.skusSkipped || 0) + " skipped";
+        (data.skusDowngradedSupplier || 0) + " switched supplier · " + (data.skusSkipped || 0) + " skipped";
 
-      const tel = data.telemetry || {};
-      document.getElementById("dp-perf-val").textContent =
-        Number(tel.dpStatesComputed || 0).toLocaleString("en-IN") + " states";
+      document.getElementById("dp-perf-val").textContent = formatInr(data.budgetRemainingINR);
       document.getElementById("dp-perf-sub").textContent =
-        (tel.bundlesEvaluated || 0) + " bundles | " + (tel.solveMs || 0) + " ms";
+        "Out of " + formatInr(data.budgetINR) + " budget";
 
       const zeroWarn = document.getElementById("dp-zero-cost-warning");
       const zeroSkus = Array.isArray(data.excludedZeroCostSkus) ? data.excludedZeroCostSkus : [];
       if (zeroSkus.length > 0) {
         document.getElementById("dp-zero-cost-text").textContent =
-          "Excluded " + zeroSkus.length + " SKU(s) with missing/zero unitCostINR: " +
+          "Skipped " + zeroSkus.length + " product(s) missing buying cost: " +
           zeroSkus.map((s) => s.sku).join(", ");
         zeroWarn.hidden = false;
       } else {
@@ -3669,7 +4021,7 @@
         const tdRegime = document.createElement("td");
         const badge = document.createElement("span");
         badge.className = regimeClass(row.regime);
-        badge.textContent = row.regime;
+        badge.textContent = regimeLabel(row.regime);
         tdRegime.appendChild(badge);
 
         const tdFull = document.createElement("td");
@@ -3680,7 +4032,7 @@
         tdChosen.className = "is-num";
         tdChosen.textContent = row.chosenUnits > 0
           ? String(row.chosenUnits) + " (" + row.chosenTier + ")"
-          : "0 (SKIP)";
+          : "0 (Skipped)";
 
         const tdSup = document.createElement("td");
         tdSup.textContent = row.chosenSupplierName
@@ -3695,9 +4047,10 @@
         tdProfit.className = "is-num";
         tdProfit.textContent = row.marginBasis === "actual"
           ? formatInr(row.protectedProfitINR)
-          : "Score only (no price)";
+          : "No selling price";
 
         const tdNote = document.createElement("td");
+        tdNote.className = "is-wrap";
         tdNote.textContent = row.decisionNote || "";
 
         [tdSku, tdRegime, tdFull, tdChosen, tdSup, tdCost, tdProfit, tdNote].forEach((td) => tr.appendChild(td));
@@ -3707,7 +4060,11 @@
 
     async function runDpSolve(customBudget) {
       try {
-        const payload = customBudget === undefined ? {} : { budgetINR: Number(customBudget) };
+        const hasBudget = customBudget !== undefined && Number.isFinite(Number(customBudget));
+        if (hasBudget) {
+          savePersistedState({ dpBudgetINR: Number(customBudget) });
+        }
+        const payload = hasBudget ? { budgetINR: Number(customBudget) } : {};
         const res = await fetch("/api/optimizer/dp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -3715,18 +4072,22 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          showStatus(data.error || "DP optimizer failed.");
+          showStatus(data.error || "Could not plan orders right now.");
           return;
         }
         renderDpResult(data);
       } catch (err) {
         console.error(err);
-        showStatus("DP optimizer error: " + (err instanceof Error ? err.message : "Network error."));
+        showStatus("Budget planner error: " + (err instanceof Error ? err.message : "Network error."));
       }
     }
 
     async function loadOptimizerTab() {
-      await runDpSolve(undefined);
+      const savedBudget = loadPersistedState().dpBudgetINR;
+      const budgetArg = typeof savedBudget === "number" && Number.isFinite(savedBudget) && savedBudget >= 0
+        ? savedBudget
+        : undefined;
+      await runDpSolve(budgetArg);
     }
 
     document.getElementById("btn-run-dp").addEventListener("click", () => {
@@ -3756,50 +4117,60 @@
       });
     });
 
+    function formatAdvisorAction(action) {
+      if (action === "HOLD") return "Hold Off";
+      if (action === "LEAN_ECONOMY") return "Order Lean (Cheaper)";
+      if (action === "BALANCED_REORDER") return "Normal Reorder";
+      if (action === "SURGE_EXPRESS") return "Rush Order (Fast)";
+      return action || "Normal Reorder";
+    }
+
     function renderRlStatus(data) {
       const gate = data.gate || {};
       const unlocked = Boolean(gate.unlocked);
       document.getElementById("rl-gate-title").textContent = unlocked
-        ? "Data Reliability Gate: UNLOCKED"
-        : "Data Reliability Gate: LOCKED (Standard Model Governing)";
-      document.getElementById("rl-gate-reason").textContent = gate.reason || "";
+        ? "Smart Advisor Ready (Enough Sales History)"
+        : "Using Standard Rules (Waiting for More Sales History)";
+      document.getElementById("rl-gate-reason").textContent = unlocked
+        ? "You have enough store history for Smart Advisor to learn from past orders."
+        : "Needs at least " + (gate.minRequiredRows ?? 150) + " sales rows and " + (gate.minRequiredDays ?? 30) + " days of data (currently " + (gate.totalSalesRows ?? 0) + " rows, " + (gate.maxSkuHistoryDays ?? 0) + " days).";
       document.getElementById("btn-rl-train").disabled = !unlocked;
 
       const recs = Array.isArray(data.recommendations) ? data.recommendations : [];
       const activeSkus = recs.filter((r) => r.rlActiveForSku).length;
       document.getElementById("rl-mode-val").textContent = !unlocked
-        ? "Standard Model"
+        ? "Standard Rules"
         : activeSkus > 0
-          ? "LinUCB RL Active"
-          : "RL Needs Training";
+          ? "Smart Advisor On"
+          : "Ready to Learn";
       document.getElementById("rl-mode-sub").textContent =
-        activeSkus + " / " + recs.length + " SKUs confident (rows: " +
-        (gate.totalSalesRows ?? 0) + "/" + (gate.minRequiredRows ?? 150) +
-        ", max days: " + (gate.maxSkuHistoryDays ?? 0) + "/" + (gate.minRequiredDays ?? 30) + ")";
+        activeSkus + " / " + recs.length + " products active · " +
+        (gate.totalSalesRows ?? 0) + "/" + (gate.minRequiredRows ?? 150) + " rows · " +
+        (gate.maxSkuHistoryDays ?? 0) + "/" + (gate.minRequiredDays ?? 30) + " days";
 
       const rep = data.lastTrainingReport;
       if (rep) {
         document.getElementById("rl-ep-val").textContent = String(rep.episodesRun ?? 0);
         const sign = (rep.rewardGain ?? 0) >= 0 ? "+" : "";
         document.getElementById("rl-ep-sub").textContent =
-          "Early " + rep.avgRewardEarly + " -> Late " + rep.avgRewardLate +
+          "Score improved: " + rep.avgRewardEarly + " -> " + rep.avgRewardLate +
           " (" + sign + rep.rewardGain + ")";
       } else {
         document.getElementById("rl-ep-val").textContent = "0";
-        document.getElementById("rl-ep-sub").textContent = "Not trained yet (A = I6, b = 0)";
+        document.getElementById("rl-ep-sub").textContent = unlocked ? "Click Learn From Store History" : "Unlocks with 30+ days data";
       }
 
       const counts = data.armPullCounts || {};
       const totalPulls = Object.values(counts).reduce((s, v) => s + Number(v || 0), 0);
       document.getElementById("rl-pulls-val").textContent = totalPulls + " total";
       document.getElementById("rl-pulls-sub").textContent =
-        "H:" + (counts.HOLD ?? 0) +
-        " L:" + (counts.LEAN_ECONOMY ?? 0) +
-        " B:" + (counts.BALANCED_REORDER ?? 0) +
-        " E:" + (counts.SURGE_EXPRESS ?? 0);
+        "Hold:" + (counts.HOLD ?? 0) +
+        " · Lean:" + (counts.LEAN_ECONOMY ?? 0) +
+        " · Normal:" + (counts.BALANCED_REORDER ?? 0) +
+        " · Rush:" + (counts.SURGE_EXPRESS ?? 0);
 
       document.getElementById("rl-fb-val").textContent = String(data.onlineFeedbackCount ?? 0);
-      document.getElementById("rl-fb-sub").textContent = "Stored in SQLite (rl_feedback_events)";
+      document.getElementById("rl-fb-sub").textContent = "Saved choices helping future advice";
 
       const skuBody = document.getElementById("rl-sku-body");
       skuBody.textContent = "";
@@ -3816,30 +4187,18 @@
         tdSku.appendChild(sm);
 
         const tdEff = document.createElement("td");
+        tdEff.className = "is-wrap";
         const effBadge = document.createElement("span");
         effBadge.className = rec.rlActiveForSku ? "regime-tag is-surging" : "regime-tag";
-        effBadge.textContent = rec.rlActiveForSku ? "RL: " + rec.chosenAction : "STANDARD MODEL";
+        effBadge.textContent = rec.rlActiveForSku ? "Smart Advisor" : "Standard Rules";
         const reasonEl = document.createElement("div");
         reasonEl.className = "field-hint";
-        reasonEl.textContent = rec.confidenceReason || "";
+        reasonEl.textContent = rec.rlActiveForSku ? "Learned from store history" : "Using normal restock rules";
         tdEff.appendChild(effBadge);
         tdEff.appendChild(reasonEl);
 
         const tdArm = document.createElement("td");
-        tdArm.textContent = rec.chosenAction;
-
-        const winArmObj = (rec.armBreakdown || []).find((a) => a.arm === rec.chosenAction) || {};
-        const tdRew = document.createElement("td");
-        tdRew.className = "is-num";
-        tdRew.textContent = Number(winArmObj.expectedReward ?? 0).toFixed(4);
-
-        const tdUnc = document.createElement("td");
-        tdUnc.className = "is-num";
-        tdUnc.textContent = Number(rec.winningUncertainty ?? 0).toFixed(4);
-
-        const tdPulls = document.createElement("td");
-        tdPulls.className = "is-num";
-        tdPulls.textContent = String(winArmObj.pulls ?? 0);
+        tdArm.textContent = formatAdvisorAction(rec.chosenAction);
 
         const tdAct = document.createElement("td");
         if (unlocked && rec.pricedForRl) {
@@ -3847,14 +4206,14 @@
           wrap.className = "action-row";
           wrap.style.margin = "0";
           const outcomes = [
-            { label: "+1 Avoided", reward: 1.0 },
-            { label: "-0.5 Overstock", reward: -0.5 },
-            { label: "-1 Stockout", reward: -1.0 },
+            { label: "Stocked Right", reward: 1.0 },
+            { label: "Bought Too Much", reward: -0.5 },
+            { label: "Ran Out", reward: -1.0 },
           ];
           outcomes.forEach((o) => {
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "btn-ledger";
+            btn.className = "btn-ledger is-sm";
             btn.textContent = o.label;
             btn.addEventListener("click", () => sendRlFeedback(rec.sku, rec.chosenAction, o.reward));
             wrap.appendChild(btn);
@@ -3864,48 +4223,8 @@
           tdAct.textContent = "\u2014";
         }
 
-        [tdSku, tdEff, tdArm, tdRew, tdUnc, tdPulls, tdAct].forEach((td) => tr.appendChild(td));
+        [tdSku, tdEff, tdArm, tdAct].forEach((td) => tr.appendChild(td));
         skuBody.appendChild(tr);
-      });
-
-      const thetaBody = document.getElementById("rl-theta-body");
-      thetaBody.textContent = "";
-      const thetas = data.learnedThetas || {};
-      (data.actions || []).forEach((arm) => {
-        const vec = thetas[arm] || [0, 0, 0, 0, 0, 0];
-        const tr = document.createElement("tr");
-        const tdArm = document.createElement("td");
-        tdArm.textContent = arm;
-        tr.appendChild(tdArm);
-        for (let i = 0; i < 6; i++) {
-          const td = document.createElement("td");
-          td.className = "is-num";
-          td.textContent = Number(vec[i] ?? 0).toFixed(4);
-          tr.appendChild(td);
-        }
-        thetaBody.appendChild(tr);
-      });
-
-      const curveBody = document.getElementById("rl-curve-body");
-      curveBody.textContent = "";
-      const curve = (rep && Array.isArray(rep.sampleCurve)) ? rep.sampleCurve : [];
-      curve.forEach((pt) => {
-        const tr = document.createElement("tr");
-        const vals = [
-          String(pt.episode),
-          pt.sku,
-          String(pt.dayIndex),
-          pt.chosenArm,
-          Number(pt.reward).toFixed(4),
-          Number(pt.movingAvgReward).toFixed(4),
-        ];
-        vals.forEach((v, idx) => {
-          const td = document.createElement("td");
-          if (idx === 0 || idx === 2 || idx >= 4) td.className = "is-num";
-          td.textContent = v;
-          tr.appendChild(td);
-        });
-        curveBody.appendChild(tr);
       });
     }
 
@@ -3928,36 +4247,33 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          showStatus(data.error || "Failed to log RL outcome.");
+          showStatus(data.error || "Could not save outcome.");
           return;
         }
         renderRlStatus(data.status);
-        showStatus("Updated LinUCB matrix (A, b) for " + sku + " [" + arm + "] with reward " + reward + ".");
+        showStatus("Saved outcome for " + sku + " (" + formatAdvisorAction(arm) + ").");
       } catch (err) {
         console.error(err);
-        showStatus("RL feedback error: " + (err instanceof Error ? err.message : "Network error."));
+        showStatus("Error saving outcome: " + (err instanceof Error ? err.message : "Network error."));
       }
     }
 
     document.getElementById("btn-rl-train").addEventListener("click", async () => {
       const btn = document.getElementById("btn-rl-train");
       btn.disabled = true;
-      showStatus("Running causal on-policy LinUCB P&L episode replay...");
+      showStatus("Reviewing past store sales to learn best order patterns...");
       try {
         const res = await fetch("/api/optimizer/rl/train", { method: "POST" });
         const data = await res.json();
         if (!res.ok) {
-          showStatus(data.error || "RL training blocked.");
+          showStatus(data.error || "Could not review store history yet.");
           return;
         }
         renderRlStatus(data.status);
-        showStatus(
-          "LinUCB trained " + data.report.episodesRun + " episodes (Early P&L " +
-          data.report.avgRewardEarly + " -> Late P&L " + data.report.avgRewardLate + ")."
-        );
+        showStatus("Reviewed " + data.report.episodesRun + " past order days and updated Smart Advisor.");
       } catch (err) {
         console.error(err);
-        showStatus("RL training error: " + (err instanceof Error ? err.message : "Network error."));
+        showStatus("Error reviewing history: " + (err instanceof Error ? err.message : "Network error."));
       } finally {
         btn.disabled = false;
       }
@@ -3968,17 +4284,62 @@
         const res = await fetch("/api/optimizer/rl/reset", { method: "POST" });
         const data = await res.json();
         if (!res.ok) {
-          showStatus(data.error || "Failed to reset RL.");
+          showStatus(data.error || "Could not reset Smart Advisor.");
           return;
         }
         renderRlStatus(data.status);
-        showStatus("RL matrices reset cleanly to blank prior (A = I6, b = 0).");
+        showStatus("Reset Smart Advisor back to fresh defaults.");
       } catch (err) {
         console.error(err);
-        showStatus("RL reset error: " + (err instanceof Error ? err.message : "Network error."));
+        showStatus("Error resetting Smart Advisor: " + (err instanceof Error ? err.message : "Network error."));
       }
     });
 
+    function restorePersistedUiState() {
+      const saved = loadPersistedState();
+
+      const hashId = location.hash ? location.hash.slice(1) : "";
+      const targetTabId = hashId || saved.activeTab;
+      const targetTab = tabs.find((t) => t.id === targetTabId);
+      if (targetTab) {
+        selectTab(targetTab, false, { skipLoad: true, skipPersist: true, skipHash: true });
+      }
+
+      if (typeof saved.businessName === "string") {
+        document.getElementById("input-business-name").value = saved.businessName;
+      }
+      if (typeof saved.rawData === "string") {
+        document.getElementById("input-raw-data").value = saved.rawData;
+      }
+      if (saved.importMode === "replace" || saved.importMode === "merge") {
+        const radio = document.querySelector(`input[name="importMode"][value="${saved.importMode}"]`);
+        if (radio) radio.checked = true;
+      }
+      if (saved.previewPayload && typeof saved.previewPayload === "object") {
+        renderPreviewPayload(saved.previewPayload, saved.columnOverrides || null);
+      }
+
+      if (typeof saved.rejectTrait === "string") {
+        const traitSel = document.getElementById("reject-trait-select");
+        if (traitSel) traitSel.value = saved.rejectTrait;
+      }
+
+      if (Array.isArray(saved.brainHistory)) {
+        saved.brainHistory.forEach((item) => {
+          if (item && typeof item.query === "string" && item.resData) {
+            appendBrainEntry(item.query, item.resData, { skipPersist: true });
+          }
+        });
+      }
+      if (typeof saved.brainDraftQuery === "string") {
+        document.getElementById("brain-query-input").value = saved.brainDraftQuery;
+      }
+      if (typeof saved.brainDraftHabit === "string") {
+        document.getElementById("brain-extra-habit").value = saved.brainDraftHabit;
+      }
+    }
+
+    restorePersistedUiState();
     refreshAll();
   </script>
 </body>
