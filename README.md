@@ -18,9 +18,9 @@ Open the live link (or `http://localhost:3000` locally) and follow tabs **01 →
 3. **Import:** Pick **Replace current store** (fresh start) or **Add / merge into store**, then click **Confirm**.
 
 ### `02` Demand Planning
-- Review **Need Order Soon**, **Healthy**, and **Dormant** SKU counts at a glance.
-- Pick any SKU in the inspector to see its **demand regime** (`SURGING`, `STABLE`, `VOLATILE`, `DECAYING`, or `DORMANT`), **weekday seasonality chart**, and **7-day forecast**.
-- Try **Record Live POS Sale** to log units sold today — SQLite deducts stock and re-adapts demand predictions immediately.
+- Review **Products**, **Stockout Risk**, **Forecast Accuracy**, **Fastest Stockout Risk**, and the **Urgent Stockout** table at a glance.
+- Pick any SKU under **Select Product** (or click **Inspect**) in **Product Details & Quick Sale** to see its **Sales Trend** (`Rising Fast`, `Steady`, `Up & Down`, `Slowing`, or `No Recent Sales`), **Busiest Days of the Week** chart (`Sun`–`Sat`), and **Next 7 Days Expected Sales** forecast.
+- Try **Record a Sale** to log units sold — SQLite deducts stock, updates daily averages, and refreshes stockout alerts right away.
 
 ### `03` Restock
 - Set your store priorities using the **Price / Speed / Reliability** sliders and edit competing supplier quotes (`Unit Cost INR`, `Lead Time`, `Reliability`).
@@ -35,9 +35,16 @@ Open the live link (or `http://localhost:3000` locally) and follow tabs **01 →
 - Enter today's available **Cash Limit (`₹`)** or click **25% / 50% / 75% / 100%** to allocate limited cash across restocks.
 - The 2D Multi-Choice Knapsack DP solver chooses exact order quantities and switches suppliers where helpful to protect maximum gross profit without ever exceeding your cash cap.
 
-### `06` Smart Advisor (Gated LinUCB RL)
-- **Safety Gate:** Automatically stays in **Standard Rules** on small stores and unlocks once your store has enough sales history (`>= 150` sales rows and `>= 30` days with at least one eligible priced SKU having `>= 20` sales rows).
-- Load **Dataset A — Cafe** in Tab `01`, open Tab `06`, and click **Learn From Store History** to train on past P&L outcomes, then log **Stocked Right**, **Bought Too Much**, or **Ran Out** to refine recommendations online.
+### `06` Smart Advisor (Self-Learning Order Strategy)
+Instead of following one rigid formula forever, **Smart Advisor** (powered by a 6-feature LinUCB contextual bandit) learns which ordering strategy actually makes the most profit and avoids stockouts for *your* store:
+- **Picks between 4 practical order actions per product:**
+  - **Hold Off:** Don't order yet when existing stock is enough.
+  - **Order Lean (Cheaper):** Order half the usual batch (`0.5×`) from a lower-cost supplier when there is delivery breathing room.
+  - **Normal Reorder:** Order the standard recommended quantity (`1×`) on your regular supplier schedule.
+  - **Rush Order (Fast):** Order extra (`1.25×`) via fast delivery when sales are rising quickly or stock is about to run out.
+- **How it decides:** For every product, it looks at 6 real numbers — stock deficit vs. supplier delivery time, recent sales jump/drop, profit margin, day-to-day demand swings, and lead time — and predicts which of the 4 actions will earn the highest net profit (sales earned minus missed-sale losses and overstock holding cost).
+- **Safety Gate:** Stays on safe **Standard Rules** whenever the store has too little history (`< 150` sales rows or `< 30` days) or when confidence is low (`< 8` trials or high uncertainty).
+- **Try it yourself:** Load **Dataset A — Cafe** in Tab `01`, open Tab `06`, click **Learn From Store History** so it replays past days and learns from real sales P&L, then click **Stocked Right**, **Bought Too Much**, or **Ran Out** on any row to teach it from live outcomes.
 
 ---
 
