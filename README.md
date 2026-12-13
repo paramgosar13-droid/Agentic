@@ -1,4 +1,4 @@
-# Vyapar Ledger — Smart Inventory & Owner's Second Brain
+# Vyapar Ledger: Smart Inventory & Owner's Second Brain
 
 An autonomous inventory, restock, and budget planning workspace for Indian retail and wholesale businesses (`INR / ₹` only). Powered by **deterministic local SQLite math**, **Dynamic Programming + LinUCB optimization**, and **Adaption AI** for Hinglish column mapping, restock briefings, and grounded store Q&A.
 
