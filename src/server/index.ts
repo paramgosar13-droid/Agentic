@@ -5,7 +5,7 @@ const port = Number(process.env.PORT ?? 3000);
 const { app, db } = createApp({ aiMapper: aiColumnMapper });
 
 const server = app.listen(port, "0.0.0.0", () => {
-  console.log(`Smart Inventory AI server listening on http://0.0.0.0:${port}`);
+  console.log(`VyaparSathi server listening on http://0.0.0.0:${port}`);
   const st = adaptionClient.getStatus();
   if (st.aiConfigured && !st.stackConfigured) {
     console.warn(
