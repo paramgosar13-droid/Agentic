@@ -1245,11 +1245,11 @@
           <span class="telemetry-value" id="hud-currency">INR (₹)</span>
         </div>
         <div class="telemetry-cell">
-          <span class="telemetry-label">Active SKUs</span>
+          <span class="telemetry-label">Products</span>
           <span class="telemetry-value" id="hud-skus">—</span>
         </div>
         <div class="telemetry-cell">
-          <span class="telemetry-label">AI Brain</span>
+          <span class="telemetry-label">Assistant</span>
           <span class="telemetry-value" id="hud-ai">Checking…</span>
         </div>
         <div class="telemetry-cell">
@@ -1307,22 +1307,22 @@
               <div class="field-group">
                 <label for="input-business-name">Store / Business Name</label>
                 <input class="ledger-input" id="input-business-name" name="businessName" type="text" placeholder="e.g., VyaparSathi" required>
-                <p class="field-hint">Displayed across the ledger and Adaption Second Brain prompts.</p>
+                <p class="field-hint">Shown across your dashboard and Ask Away answers.</p>
               </div>
               <div class="field-group">
                 <label for="input-file">Upload CSV or JSON File</label>
                 <input class="ledger-input" id="input-file" name="datasetFile" type="file" accept=".csv,.json,text/csv,application/json">
-                <p class="field-hint">Reading happens locally in your browser before AI mapping preview.</p>
+                <p class="field-hint">Reads your file on this device before previewing columns.</p>
               </div>
             </div>
 
             <div class="field-group" style="margin-block-end: 1.25rem;">
-              <label for="input-raw-data">CSV or JSON Raw Data</label>
-              <textarea class="ledger-textarea" id="input-raw-data" name="csvText" placeholder="Paste messy CSV or JSON rows here, upload a file above, or click one of the 3 quick samples..."></textarea>
+              <label for="input-raw-data">Paste Spreadsheet or Data</label>
+              <textarea class="ledger-textarea" id="input-raw-data" name="csvText" placeholder="Paste your store data here, upload a file above, or click one of the 3 quick samples..."></textarea>
             </div>
 
             <fieldset class="ledger-fieldset">
-              <legend>SQLite Import Mode</legend>
+              <legend>Import Mode</legend>
               <div class="radio-row">
                 <label class="radio-choice">
                   <input type="radio" name="importMode" value="replace" checked>
@@ -1348,12 +1348,12 @@
           <div class="split-columns" id="preview-telemetry">
             <div>
               <div class="metric-line"><span>Mapped Using</span><strong id="pv-engine">&mdash;</strong></div>
-              <div class="metric-line"><span>Source Format</span><strong id="pv-format">&mdash;</strong></div>
-              <div class="metric-line"><span>Detected Date Style</span><strong id="pv-datefmt">&mdash;</strong></div>
+              <div class="metric-line"><span>File Type</span><strong id="pv-format">&mdash;</strong></div>
+              <div class="metric-line"><span>Date Format</span><strong id="pv-datefmt">&mdash;</strong></div>
             </div>
             <div>
-              <div class="metric-line"><span>Total Parsed Rows</span><strong id="pv-rows">0</strong></div>
-              <div class="metric-line"><span>Unmapped Extra Headers</span><strong id="pv-unmapped">0</strong></div>
+              <div class="metric-line"><span>Total Rows</span><strong id="pv-rows">0</strong></div>
+              <div class="metric-line"><span>Unused Columns</span><strong id="pv-unmapped">0</strong></div>
             </div>
           </div>
 
@@ -1377,14 +1377,14 @@
               <caption id="sample-table-caption">Preview First 5 Records</caption>
               <thead>
                 <tr>
-                  <th scope="col">SKU</th>
+                  <th scope="col">Code</th>
                   <th scope="col">Item Name</th>
                   <th scope="col">Sale Date</th>
                   <th scope="col" class="is-num">Sold</th>
                   <th scope="col" class="is-num">Stock</th>
                   <th scope="col" class="is-num">Cost (&#8377;)</th>
                   <th scope="col" class="is-num">Price (&#8377;)</th>
-                  <th scope="col" class="is-num">Lead (d)</th>
+                  <th scope="col" class="is-num">Delivery (d)</th>
                   <th scope="col" class="is-num">Buffer (d)</th>
                   <th scope="col">Supplier</th>
                 </tr>
@@ -1399,7 +1399,7 @@
           <div class="split-columns" id="step1-overview">
             <div>
               <div class="metric-line"><span>Loaded Store</span><strong id="ov-store">None yet</strong></div>
-              <div class="metric-line"><span>Number of Items in Database</span><strong id="ov-items">0</strong></div>
+              <div class="metric-line"><span>Products Loaded</span><strong id="ov-items">0</strong></div>
               <div class="metric-line"><span>Currency</span><strong>INR (&#8377;) Only</strong></div>
             </div>
             <div>
@@ -1409,7 +1409,7 @@
             </div>
           </div>
           <div class="action-row" style="margin-block-start: 1rem;">
-            <button type="button" id="btn-goto-demand" class="btn-ledger is-primary">Inspect Demand &amp; Seasonality &rarr;</button>
+            <button type="button" id="btn-goto-demand" class="btn-ledger is-primary">Go to Demand Planning &rarr;</button>
           </div>
         </div>
       </div>
@@ -1469,7 +1469,7 @@
                 <caption id="demand-table-caption">Click Inspect to view product details, or Draft Restock to compare suppliers</caption>
                 <thead>
                   <tr>
-                    <th scope="col">SKU</th>
+                    <th scope="col">Code</th>
                     <th scope="col">Item Name</th>
                     <th scope="col">Sales Trend</th>
                     <th scope="col" class="is-num">In Stock</th>
@@ -1949,14 +1949,14 @@
 
   <footer class="app-footer">
     <div class="app-footer-inner">
-      <span>Dual-Adaptation Engine: Local SQLite Math (&lt;5ms) + Adaption AI Stack</span>
+      <span>Vyapar Ledger: Local Store Analytics + AI Assistant</span>
       <span id="footer-sync">Waiting for server check…</span>
     </div>
   </footer>
 
   <dialog id="reset-dialog" aria-labelledby="reset-dialog-title">
     <h2 id="reset-dialog-title">Clear Store Inventory?</h2>
-    <p>This removes uploaded items, sales history, adaptation models, and remembered chat habits from SQLite while keeping your learned supplier decision weights.</p>
+    <p>This clears your uploaded products, sales history, forecasts, and saved preferences while keeping your supplier priorities.</p>
     <div class="dialog-actions">
       <button type="button" class="btn-ledger" id="btn-cancel-reset">Cancel</button>
       <button type="button" class="btn-ledger is-danger" id="btn-confirm-reset">Yes, Reset Inventory</button>
@@ -2138,16 +2138,16 @@
     });
 
     const CANONICAL_META = [
-      { key: "sku", label: "SKU Code" },
+      { key: "sku", label: "Product Code" },
       { key: "name", label: "Item Name" },
       { key: "saleDate", label: "Sale Date" },
       { key: "unitsSold", label: "Units Sold" },
       { key: "currentStockUnits", label: "Current Stock" },
-      { key: "unitCostINR", label: "Unit Cost (INR)" },
+      { key: "unitCostINR", label: "Buying Cost (INR)" },
       { key: "sellingPriceINR", label: "Selling Price (INR)" },
-      { key: "leadTimeDays", label: "Lead Time (Days)" },
+      { key: "leadTimeDays", label: "Delivery Days" },
       { key: "safetyBufferDays", label: "Safety Buffer (Days)" },
-      { key: "supplierId", label: "Supplier ID" },
+      { key: "supplierId", label: "Supplier Code" },
     ];
 
     let lastPreviewPayload = null;
@@ -2220,7 +2220,7 @@
         const mappedHeader = mapping && mapping[field.key] ? mapping[field.key] : null;
         const tag = document.createElement("span");
         tag.className = mappedHeader ? "mapping-tag" : "mapping-tag is-default";
-        tag.textContent = mappedHeader ? "Mapped" : "Default Fallback";
+        tag.textContent = mappedHeader ? "Matched" : "Using Default";
 
         meta.appendChild(lbl);
         meta.appendChild(keySpan);
@@ -2233,7 +2233,7 @@
 
         const noneOpt = document.createElement("option");
         noneOpt.value = "__NONE__";
-        noneOpt.textContent = "(Unmapped — Use Safe Default)";
+        noneOpt.textContent = "(Not Matched — Use Default)";
         sel.appendChild(noneOpt);
 
         (headers || []).forEach((hdr) => {
@@ -2264,14 +2264,14 @@
       }
 
       const cols = [
-        { key: "sku", label: "SKU", cls: "is-code" },
+        { key: "sku", label: "Code", cls: "is-code" },
         { key: "name", label: "Item Name", cls: "" },
         { key: "saleDate", label: "Sale Date", cls: "is-code" },
         { key: "unitsSold", label: "Sold", cls: "is-num" },
         { key: "currentStockUnits", label: "Stock", cls: "is-num" },
         { key: "unitCostINR", label: "Cost (INR)", cls: "is-num", money: true },
         { key: "sellingPriceINR", label: "Price (INR)", cls: "is-num", money: true },
-        { key: "leadTimeDays", label: "Lead (d)", cls: "is-num" },
+        { key: "leadTimeDays", label: "Delivery (d)", cls: "is-num" },
         { key: "safetyBufferDays", label: "Buffer (d)", cls: "is-num" },
         { key: "supplierId", label: "Supplier", cls: "is-code" },
       ];
@@ -2292,7 +2292,7 @@
 
     function renderPreviewPayload(data, savedOverrides = null) {
       lastPreviewPayload = data;
-      document.getElementById("pv-engine").textContent = data.usedAI ? "Adaption AI + Dictionary" : "Deterministic Dictionary";
+      document.getElementById("pv-engine").textContent = data.usedAI ? "AI Column Match" : "Standard Match";
       document.getElementById("pv-format").textContent = String(data.sourceFormat || "csv").toUpperCase();
       document.getElementById("pv-datefmt").textContent = data.detectedDateFormat || "ISO / Mixed";
       document.getElementById("pv-rows").textContent = String(data.totalRows ?? 0);
@@ -2320,7 +2320,7 @@
         payload.columnOverrides = readColumnOverrides();
       }
 
-      setUploadBusy(true, useOverrides ? "Re-mapping columns with your overrides..." : "Parsing headers & calling Adaption AI column mapper...");
+      setUploadBusy(true, useOverrides ? "Updating column matches..." : "Reading columns and matching fields...");
       try {
         const res = await fetch("/api/dataset/preview", {
           method: "POST",
@@ -2343,8 +2343,8 @@
           "Preview ready: " +
           (data.totalRows ?? 0) +
           " rows parsed via " +
-          (data.usedAI ? "Adaption AI" : "dictionary rules") +
-          ". Review mappings or load into SQLite."
+          (data.usedAI ? "AI match" : "standard match") +
+          ". Check adjustments or click Confirm."
         );
       } catch (err) {
         showStatus("Network error while previewing dataset.");
@@ -2369,12 +2369,12 @@
         return;
       }
       if (!businessName) {
-        showStatus("Please enter a Store / Business Name before importing into SQLite.");
+        showStatus("Please enter a Store / Business Name before confirming.");
         nameInput.focus();
         return;
       }
 
-      setUploadBusy(true, "Normalizing all rows and writing INR inventory into SQLite...");
+      setUploadBusy(true, "Saving products and sales history...");
       try {
         const res = await fetch("/api/dataset/import", {
           method: "POST",
@@ -2426,7 +2426,7 @@
         showStatus(
           "Loaded " +
           (data.itemsImported ?? 0) +
-          " SKUs and " +
+          " products and " +
           (data.salesRowsImported ?? 0) +
           " sales records for " +
           (data.businessName || businessName) +
@@ -2462,7 +2462,7 @@
             previewPayload: null,
             columnOverrides: null,
           });
-          showStatus("Loaded " + (data.label || "sample") + ". Click Preview & Map Columns next.");
+          showStatus("Loaded " + (data.label || "sample") + ". Click Preview Dataset next.");
         } catch {
           showStatus("Failed to load sample dataset.");
         }
@@ -2486,7 +2486,7 @@
         previewPayload: null,
         columnOverrides: null,
       });
-      showStatus("Loaded file " + file.name + " (" + text.length + " chars). Click Preview & Map Columns.");
+      showStatus("Loaded file " + file.name + " (" + text.length + " chars). Click Preview Dataset.");
     });
 
     document.getElementById("input-business-name").addEventListener("input", (e) => {
