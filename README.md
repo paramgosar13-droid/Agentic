@@ -2,6 +2,8 @@
 
 An autonomous inventory management and decision-learning workspace for Indian retail and wholesale businesses, powered by **deterministic local SQLite adaptation** and **Adaption AI** (Dataset generation, AutoScientist fine-tuning, and Adaption Stack inference with agentic memory).
 
+**Live Demo:** https://vyapar-ledger.onrender.com/
+
 
 ## Core Architecture
 
@@ -27,7 +29,7 @@ An autonomous inventory management and decision-learning workspace for Indian re
 5. **4-Tab Editorial Web UI ([`ui.html`](src/server/ui.html))**
    - **01 Upload & AI Map:** Sample quick-loaders (`Dataset A/B/C`), file upload/paste, mapping override selectors, and responsive INR preview table.
    - **02 Demand & Seasonality:** Urgent queue, SKU inspector, 7-day seasonality bars, historical sparkline, 7-day forecast, and live POS sale simulation.
-   - **03 Restock & Weights:** `[Cost, Speed, Reliability]` sliders, editable wholesale quotes, Adaption AI briefing, and Approve/Reject learning loop.
+   - **03 Restock & Weights:** `[Cost, Speed, Reliability]` sliders, editable wholesale quotes, Adaption AI briefing, one-tap **WhatsApp reorder** (`wa.me` link), and Approve/Reject learning loop.
    - **04 Owner's Second Brain:** Hinglish/English ledger Q&A and remembered business habits viewer.
 
 ---
