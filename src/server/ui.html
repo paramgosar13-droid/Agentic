@@ -1585,6 +1585,9 @@
               <strong style="font-family: var(--font-mono); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green-deep);">Owner Restock Briefing</strong>
               <p id="rk-briefing-text">&mdash;</p>
               <p id="rk-confidence-reason" class="field-hint" style="margin-block-start: 0.35rem;"></p>
+              <div style="margin-block-start: 0.65rem;">
+                <a id="rk-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary" hidden>Send Reorder on WhatsApp</a>
+              </div>
             </div>
 
             <div class="action-row" style="margin-block: 0.75rem;">
@@ -3143,6 +3146,16 @@
       document.getElementById("rk-confidence-reason").textContent = rec.confidenceReason
         ? "Confidence check: " + rec.confidenceReason
         : "";
+      const waBtn = document.getElementById("rk-whatsapp-btn");
+      if (waBtn) {
+        if (rec.whatsappUrl) {
+          waBtn.href = rec.whatsappUrl;
+          waBtn.hidden = false;
+        } else {
+          waBtn.href = "#";
+          waBtn.hidden = true;
+        }
+      }
 
       const tbody = document.getElementById("restock-ranked-body");
       tbody.textContent = "";

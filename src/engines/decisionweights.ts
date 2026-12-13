@@ -28,6 +28,7 @@ export interface SupplierQuote {
   unitCostINR: number; // price per unit
   leadTimeDays: number; // delivery time
   reliabilityRating: number; // 0..1 (on-time / fill rate)
+  phone?: string; // optional WhatsApp number
 }
 
 export interface RankedSupplier {
@@ -58,6 +59,8 @@ export interface Recommendation {
   weightsUsed: DecisionWeights;
   speedBoostApplied: boolean;
   summary: string;
+  whatsappMessage: string | null;
+  whatsappUrl: string | null;
 }
 
 export const DEFAULT_WEIGHTS: DecisionWeights = {
@@ -232,6 +235,9 @@ export function buildRecommendation(
     summary = summary.trim();
   }
 
+  const bestQuote = best ? quotes.find((q) => q.supplierId === best.supplierId) : undefined;
+  const { whatsappMessage, whatsappUrl } = buildWhatsappReorder(model, best, units, bestQuote?.phone);
+
   return {
     recommendedOrder: {
       sku: model.sku,
@@ -245,5 +251,23 @@ export function buildRecommendation(
     weightsUsed: roundWeights(weights),
     speedBoostApplied: boosted,
     summary,
+    whatsappMessage,
+    whatsappUrl,
   };
+}
+
+function buildWhatsappReorder(
+  model: AdaptationModel,
+  best: RankedSupplier | null,
+  units: number,
+  phone?: string
+): { whatsappMessage: string | null; whatsappUrl: string | null } {
+  if (units <= 0 || !best) return { whatsappMessage: null, whatsappUrl: null };
+  const msg =
+    `Hi ${best.name}, please send ${units} units of ${model.name} (${model.sku}) ` +
+    `at Rs. ${best.unitCostINR}/unit (Total: Rs. ${best.totalCostINR}). ` +
+    `Expected delivery: ${best.leadTimeDays} day(s). Thank you!`;
+  const digits = phone ? phone.replace(/\D/g, "") : "";
+  const url = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  return { whatsappMessage: msg, whatsappUrl: url };
 }
