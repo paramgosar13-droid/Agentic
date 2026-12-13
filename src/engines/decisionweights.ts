@@ -256,6 +256,60 @@ export function buildRecommendation(
   };
 }
 
+export const SUPPLIER_TIERS = {
+  budget: { id: "SUP-CHEAP", name: "BudgetMart Wholesale", costMult: 0.88, leadDelta: 5, reliability: 0.84 },
+  primary: { fallbackId: "SUP-BAL", fallbackName: "TrustedTraders India", reliability: 0.94 },
+  express: { id: "SUP-FAST", name: "QuickSupply Express", costMult: 1.12, leadTimeDays: 1, reliability: 0.96 },
+} as const;
+
+export function buildDefaultIndianQuotes(
+  baseCostINR: number | null | undefined,
+  baseLeadDays: number,
+  primarySupplierId?: string | null
+): SupplierQuote[] {
+  if (baseCostINR === null || baseCostINR === undefined || !Number.isFinite(baseCostINR) || baseCostINR <= 0) {
+    return [];
+  }
+  const cost = r(baseCostINR, 2);
+  const exactLead = Math.max(1, Math.round(baseLeadDays || 5));
+  const rawId = primarySupplierId?.trim();
+  const hasRealCsvSupplier = Boolean(rawId && rawId !== "DEFAULT-SUPPLIER");
+  const primaryId = hasRealCsvSupplier ? rawId! : SUPPLIER_TIERS.primary.fallbackId;
+  const primaryName = hasRealCsvSupplier ? `${rawId!} (CSV Supplier)` : SUPPLIER_TIERS.primary.fallbackName;
+
+  const quotes: SupplierQuote[] = [
+    {
+      supplierId: primaryId,
+      name: primaryName,
+      unitCostINR: cost,
+      leadTimeDays: exactLead,
+      reliabilityRating: SUPPLIER_TIERS.primary.reliability,
+    },
+  ];
+
+  if (primaryId !== SUPPLIER_TIERS.budget.id) {
+    quotes.push({
+      supplierId: SUPPLIER_TIERS.budget.id,
+      name: SUPPLIER_TIERS.budget.name,
+      unitCostINR: r(cost * SUPPLIER_TIERS.budget.costMult, 2),
+      leadTimeDays: exactLead + SUPPLIER_TIERS.budget.leadDelta,
+      reliabilityRating: SUPPLIER_TIERS.budget.reliability,
+    });
+  }
+
+  if (primaryId !== SUPPLIER_TIERS.express.id) {
+    quotes.push({
+      supplierId: SUPPLIER_TIERS.express.id,
+      name: SUPPLIER_TIERS.express.name,
+      unitCostINR: r(cost * SUPPLIER_TIERS.express.costMult, 2),
+      leadTimeDays: SUPPLIER_TIERS.express.leadTimeDays,
+      reliabilityRating: SUPPLIER_TIERS.express.reliability,
+    });
+  }
+
+  return quotes;
+}
+
 function buildWhatsappReorder(
   model: AdaptationModel,
   best: RankedSupplier | null,
@@ -267,7 +321,8 @@ function buildWhatsappReorder(
     `Hi ${best.name}, please send ${units} units of ${model.name} (${model.sku}) ` +
     `at Rs. ${best.unitCostINR}/unit (Total: Rs. ${best.totalCostINR}). ` +
     `Expected delivery: ${best.leadTimeDays} day(s). Thank you!`;
-  const digits = phone ? phone.replace(/\D/g, "") : "";
+  const rawDigits = phone ? phone.replace(/\D/g, "") : "";
+  const digits = rawDigits.length === 10 ? `91${rawDigits}` : rawDigits;
   const url = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
   return { whatsappMessage: msg, whatsappUrl: url };
 }

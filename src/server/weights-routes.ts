@@ -123,7 +123,11 @@ export function registerPerson3Routes(app: AppLike, deps: Person3Deps): void {
     const stored = getStoredWeights(deps.db);
     let ranked = lastRankedBySku.get(sku) ?? [];
     // Optional: caller can resend sku + quotes to rank fresh instead of using the cached ranking.
-    if (Array.isArray(quotes)) {
+    if (quotes !== undefined) {
+      const quoteErr = validateQuotesPayload(quotes);
+      if (quoteErr) {
+        return res.status(400).json({ error: quoteErr });
+      }
       const model = deps.getModels().find((m) => m.sku === sku);
       const w = model ? boostSpeedIfUrgent(stored, model).weights : normalizeWeights(stored);
       ranked = rankSuppliers(quotes as SupplierQuote[], w, { units: model?.recommendedOrderUnits ?? 0 });

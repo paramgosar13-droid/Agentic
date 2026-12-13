@@ -3956,10 +3956,6 @@
 
     let dpLastUncappedCost = 0;
 
-    function formatInr(val) {
-      return "\u20B9" + Number(val || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-    }
-
     function renderDpResult(data) {
       const hasSkus = (data.skusTotalNeedingRestock || 0) > 0;
       document.getElementById("dp-empty").hidden = hasSkus;
@@ -3974,24 +3970,25 @@
       sliderEl.value = String(Math.min(maxSlider, Math.round(data.budgetINR || 0)));
       document.getElementById("dp-budget-input").value = String(Math.round(data.budgetINR || 0));
 
-      document.getElementById("dp-spend-val").textContent = formatInr(data.dpTotalSpendINR);
+      document.getElementById("dp-spend-val").textContent = formatINR(data.dpTotalSpendINR);
       document.getElementById("dp-spend-sub").textContent =
-        "Full need: " + formatInr(data.uncappedTotalCostINR) +
-        " · Unused: " + formatInr(data.budgetRemainingINR);
+        "Full need: " + formatINR(data.uncappedTotalCostINR) +
+        " · Unused: " + formatINR(data.budgetRemainingINR);
 
-      document.getElementById("dp-profit-val").textContent = formatInr(data.totalProtectedProfitINR);
+      document.getElementById("dp-profit-val").textContent = formatINR(data.totalProtectedProfitINR);
       document.getElementById("dp-profit-sub").textContent =
-        (data.profitCoveragePct || 0) + "% of full profit (" + formatInr(data.uncappedProtectedProfitINR) + ")";
+        (data.profitCoveragePct || 0) + "% of full profit (" + formatINR(data.uncappedProtectedProfitINR) + ")";
 
       const fundedCount = (data.skusFundedFull || 0) + (data.skusFundedPartial || 0);
       document.getElementById("dp-covered-val").textContent =
         fundedCount + " / " + (data.skusTotalNeedingRestock || 0);
+      const switchedCount = (data.skusDowngradedSupplier || 0) + (data.skusUpgradedSupplier || 0);
       document.getElementById("dp-covered-sub").textContent =
-        (data.skusDowngradedSupplier || 0) + " switched supplier · " + (data.skusSkipped || 0) + " skipped";
+        switchedCount + " switched supplier · " + (data.skusSkipped || 0) + " skipped";
 
-      document.getElementById("dp-perf-val").textContent = formatInr(data.budgetRemainingINR);
+      document.getElementById("dp-perf-val").textContent = formatINR(data.budgetRemainingINR);
       document.getElementById("dp-perf-sub").textContent =
-        "Out of " + formatInr(data.budgetINR) + " budget";
+        "Out of " + formatINR(data.budgetINR) + " budget";
 
       const zeroWarn = document.getElementById("dp-zero-cost-warning");
       const zeroSkus = Array.isArray(data.excludedZeroCostSkus) ? data.excludedZeroCostSkus : [];
@@ -4026,7 +4023,7 @@
 
         const tdFull = document.createElement("td");
         tdFull.className = "is-num";
-        tdFull.textContent = String(row.uncappedUnits) + " (" + formatInr(row.uncappedCostINR) + ")";
+        tdFull.textContent = String(row.uncappedUnits) + " (" + formatINR(row.uncappedCostINR) + ")";
 
         const tdChosen = document.createElement("td");
         tdChosen.className = "is-num";
@@ -4041,12 +4038,12 @@
 
         const tdCost = document.createElement("td");
         tdCost.className = "is-num";
-        tdCost.textContent = formatInr(row.chosenCostINR);
+        tdCost.textContent = formatINR(row.chosenCostINR);
 
         const tdProfit = document.createElement("td");
         tdProfit.className = "is-num";
         tdProfit.textContent = row.marginBasis === "actual"
-          ? formatInr(row.protectedProfitINR)
+          ? formatINR(row.protectedProfitINR)
           : "No selling price";
 
         const tdNote = document.createElement("td");
@@ -4201,7 +4198,7 @@
         tdArm.textContent = formatAdvisorAction(rec.chosenAction);
 
         const tdAct = document.createElement("td");
-        if (unlocked && rec.pricedForRl) {
+        if (unlocked && rec.pricedForRl && (Boolean(rep) || activeSkus > 0)) {
           const wrap = document.createElement("div");
           wrap.className = "action-row";
           wrap.style.margin = "0";
@@ -4220,7 +4217,7 @@
           });
           tdAct.appendChild(wrap);
         } else {
-          tdAct.textContent = "\u2014";
+          tdAct.textContent = unlocked && rec.pricedForRl ? "Learn history first" : "\u2014";
         }
 
         [tdSku, tdEff, tdArm, tdAct].forEach((td) => tr.appendChild(td));

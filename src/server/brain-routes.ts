@@ -7,12 +7,14 @@ import {
   type RestockConclusion,
 } from "../engines/adaption-client.js";
 import {
+  buildDefaultIndianQuotes,
   buildRecommendation,
   type DecisionWeights,
   type RankedSupplier,
   type Recommendation,
   type SupplierQuote,
 } from "../engines/decisionweights.js";
+export { buildDefaultIndianQuotes };
 import { validateQuotesPayload } from "./weights-routes.js";
 import { BrainAskRequestSchema } from "../types/canonical.js";
 
@@ -69,58 +71,7 @@ function saveHabit(db: SqlDb, note: string): void {
   db.prepare(`INSERT INTO owner_habits (note, created_at) VALUES (?, ?)`).run(clean, new Date().toISOString());
 }
 
-/**
- * Build competing Indian wholesale quotes starting from the SKU's actual CSV supplierId
- * (exact CSV unitCostINR & leadTimeDays) plus budget/express alternatives.
- * Returns [] when SKU cost is missing/zero.
- */
-export function buildDefaultIndianQuotes(
-  baseCostINR: number | null | undefined,
-  baseLeadDays: number,
-  primarySupplierId?: string | null
-): SupplierQuote[] {
-  if (baseCostINR === null || baseCostINR === undefined || !Number.isFinite(baseCostINR) || baseCostINR <= 0) {
-    return [];
-  }
-  const cost = round2(baseCostINR);
-  const exactLead = Math.max(1, Math.round(baseLeadDays || 5));
-  const rawId = primarySupplierId?.trim();
-  const hasRealCsvSupplier = Boolean(rawId && rawId !== "DEFAULT-SUPPLIER");
-  const primaryId = hasRealCsvSupplier ? rawId! : "SUP-BAL";
-  const primaryName = hasRealCsvSupplier ? `${rawId!} (CSV Supplier)` : "TrustedTraders India";
 
-  const quotes: SupplierQuote[] = [
-    {
-      supplierId: primaryId,
-      name: primaryName,
-      unitCostINR: cost,
-      leadTimeDays: exactLead,
-      reliabilityRating: 0.94,
-    },
-  ];
-
-  if (primaryId !== "SUP-CHEAP") {
-    quotes.push({
-      supplierId: "SUP-CHEAP",
-      name: "BudgetMart Wholesale",
-      unitCostINR: round2(cost * 0.88),
-      leadTimeDays: exactLead + 5,
-      reliabilityRating: 0.84,
-    });
-  }
-
-  if (primaryId !== "SUP-FAST") {
-    quotes.push({
-      supplierId: "SUP-FAST",
-      name: "QuickSupply Express",
-      unitCostINR: round2(cost * 1.12),
-      leadTimeDays: 1,
-      reliabilityRating: 0.96,
-    });
-  }
-
-  return quotes;
-}
 
 function tokenizeUnicode(text: string): string[] {
   return text

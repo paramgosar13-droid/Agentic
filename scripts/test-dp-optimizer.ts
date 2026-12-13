@@ -125,6 +125,33 @@ async function main(): Promise<void> {
     "DP should stretch Rs. 8500 across BOTH SKUs via partial/cheaper-supplier splits instead of starving Coffee"
   );
 
+  // 4b. Thin-margin SKU must never route to loss-making Express (cost 106.4 > sell 100)
+  const thinRes = solveBudgetDp(
+    [makeModel({ sku: "MILK", name: "Thin Margin Milk", currentRegime: "SURGING", daysUntilDepletion: 0.5, recommendedOrderUnits: 100 })],
+    [makeItem({ sku: "MILK", name: "Thin Margin Milk", unitCostINR: 95, sellingPriceINR: 100 })],
+    12000
+  );
+  assert.ok((thinRes.decisions[0]?.chosenUnitCostINR ?? 0) <= 100);
+  assert.ok(thinRes.dpTotalSpendINR <= thinRes.uncappedTotalCostINR);
+  assert.equal(thinRes.skusUpgradedSupplier, 0);
+
+  // 4c. Residual pass recovers small SKUs left behind by 400-bucket ceil quantization
+  const quantModels = [
+    ...Array.from({ length: 20 }, (_, i) =>
+      makeModel({ sku: `M${i}`, name: `Item ${i}`, recommendedOrderUnits: 1, currentRegime: "SURGING" })
+    ),
+    makeModel({ sku: "SMALL", name: "Small Item", recommendedOrderUnits: 1, daysUntilDepletion: 10, currentRegime: "STABLE" }),
+  ];
+  const quantItems = [
+    ...Array.from({ length: 20 }, (_, i) =>
+      makeItem({ sku: `M${i}`, name: `Item ${i}`, unitCostINR: 480, sellingPriceINR: 700 })
+    ),
+    makeItem({ sku: "SMALL", name: "Small Item", unitCostINR: 100, sellingPriceINR: 200 }),
+  ];
+  const quantRes = solveBudgetDp(quantModels, quantItems, 10000);
+  assert.equal(quantRes.skusFundedFull, 21);
+  assert.ok(quantRes.dpTotalSpendINR <= 10000);
+
   // 5. Integration test over HTTP with Dataset A
   const tmpDir = mkdtempSync(join(tmpdir(), "dp-opt-test-"));
   const { app, db } = createApp({ dbPath: join(tmpDir, "test.db") });

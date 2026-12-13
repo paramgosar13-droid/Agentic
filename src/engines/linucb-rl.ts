@@ -13,6 +13,7 @@
  */
 import type { AdaptationModel } from "./adaptationengine.js";
 import type { InventoryItemRecord, SalesHistoryRecord } from "../db/database.js";
+import { SUPPLIER_TIERS } from "./decisionweights.js";
 
 export type RlAction = "HOLD" | "LEAN_ECONOMY" | "BALANCED_REORDER" | "SURGE_EXPRESS";
 export const RL_ACTIONS: RlAction[] = [
@@ -211,14 +212,34 @@ export function extractLearnedThetas(arms: Record<RlAction, ArmState>): Record<R
   return out;
 }
 
-export function evaluateGate(models: AdaptationModel[], totalSalesRows: number): RlGateStatus {
+export function evaluateGate(
+  models: AdaptationModel[],
+  totalSalesRows: number,
+  items?: InventoryItemRecord[],
+  salesBySku?: Map<string, SalesHistoryRecord[]>
+): RlGateStatus {
   const maxSkuHistoryDays = models.reduce((m, s) => Math.max(m, s.historyDays), 0);
+  const storeLastDate = models[0]?.asOfDate;
+  const hasEligibleSku =
+    !items || !salesBySku
+      ? true
+      : items.some((item) => {
+          if (item.unitCostINR <= 0 || item.sellingPriceINR <= item.unitCostINR) return false;
+          const raw = salesBySku.get(item.sku) ?? [];
+          if (raw.length < RL_MIN_SKU_RAW_ROWS) return false;
+          return densifySalesSeries(raw, storeLastDate).length >= RL_MIN_HISTORY_DAYS;
+        });
+
   const unlocked =
-    totalSalesRows >= RL_MIN_TOTAL_ROWS && maxSkuHistoryDays >= RL_MIN_HISTORY_DAYS;
+    totalSalesRows >= RL_MIN_TOTAL_ROWS &&
+    maxSkuHistoryDays >= RL_MIN_HISTORY_DAYS &&
+    hasEligibleSku;
 
   const reason = unlocked
     ? `RL Gate Unlocked (${totalSalesRows} sales rows >= ${RL_MIN_TOTAL_ROWS} & ${maxSkuHistoryDays}d history >= ${RL_MIN_HISTORY_DAYS}d).`
-    : `Gate Locked — Standard AdaptationEngine Active (need >= ${RL_MIN_TOTAL_ROWS} rows and >= ${RL_MIN_HISTORY_DAYS}d history; currently ${totalSalesRows} rows, ${maxSkuHistoryDays}d).`;
+    : totalSalesRows >= RL_MIN_TOTAL_ROWS && maxSkuHistoryDays >= RL_MIN_HISTORY_DAYS && !hasEligibleSku
+      ? `Gate Locked — Standard AdaptationEngine Active (no priced SKU has >= ${RL_MIN_SKU_RAW_ROWS} sales rows across >= ${RL_MIN_HISTORY_DAYS}d history).`
+      : `Gate Locked — Standard AdaptationEngine Active (need >= ${RL_MIN_TOTAL_ROWS} rows and >= ${RL_MIN_HISTORY_DAYS}d history; currently ${totalSalesRows} rows, ${maxSkuHistoryDays}d).`;
 
   return {
     unlocked,
@@ -327,9 +348,9 @@ function simulateActionPnL(params: {
   const unitMargin = params.sellingPriceINR - params.unitCostINR;
   const spec = {
     HOLD: { qtyMult: 0, costMult: 1.0, leadDelta: 0 },
-    LEAN_ECONOMY: { qtyMult: 0.5, costMult: 0.88, leadDelta: 4 },
+    LEAN_ECONOMY: { qtyMult: 0.5, costMult: SUPPLIER_TIERS.budget.costMult, leadDelta: 4 },
     BALANCED_REORDER: { qtyMult: 1.0, costMult: 1.0, leadDelta: 0 },
-    SURGE_EXPRESS: { qtyMult: 1.25, costMult: 1.12, leadDelta: -2 },
+    SURGE_EXPRESS: { qtyMult: 1.25, costMult: SUPPLIER_TIERS.express.costMult, leadDelta: -2 },
   }[params.action];
 
   const orderQty = spec.qtyMult > 0 ? Math.max(1, Math.round(params.recommendedQty * spec.qtyMult)) : 0;

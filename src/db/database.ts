@@ -8,6 +8,7 @@ import {
   type SkuInput,
 } from "../engines/adaptationengine.js";
 import { initWeightsTable, type SqlDb } from "./weights-repo.js";
+import { initRlTables } from "./rl-repo.js";
 
 export const DEFAULT_DB_PATH = process.env.DB_PATH?.trim()
   ? resolve(process.cwd(), process.env.DB_PATH.trim())
@@ -145,6 +146,7 @@ export class AppDatabase {
     `);
 
     initWeightsTable(this.raw);
+    initRlTables(this.raw);
   }
 
   private runInTransaction<T>(fn: () => T): T {
@@ -229,6 +231,9 @@ export class AppDatabase {
           DELETE FROM sku_adaptation_models;
           DELETE FROM sales_history;
           DELETE FROM inventory_items;
+          DELETE FROM rl_bandit_arms;
+          DELETE FROM rl_feedback_events;
+          DELETE FROM rl_training_runs;
         `);
         if (prevBusiness && prevBusiness !== input.businessName) {
           this.db.exec("DELETE FROM owner_habits;");
@@ -528,6 +533,9 @@ export class AppDatabase {
         DELETE FROM dataset_imports;
         DELETE FROM store_meta;
         DELETE FROM owner_habits;
+        DELETE FROM rl_bandit_arms;
+        DELETE FROM rl_feedback_events;
+        DELETE FROM rl_training_runs;
       `);
     });
   }

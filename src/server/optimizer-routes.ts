@@ -54,7 +54,7 @@ function buildRlContext(deps: OptimizerRouteDeps) {
     salesBySku.set(item.sku, deps.getSalesHistory(item.sku));
   }
 
-  const gate = evaluateGate(models, totalSalesRows);
+  const gate = evaluateGate(models, totalSalesRows, items, salesBySku);
   const arms = loadRlArmStates(deps.db, businessName);
   const feedbackEvents = listRlFeedbackEvents(deps.db, businessName);
   const lastTrain = loadRlTrainingRun<RlTrainingReport>(deps.db, businessName);
@@ -100,11 +100,8 @@ export function registerOptimizerRoutes(app: Express, deps: OptimizerRouteDeps):
       const models = deps.getModels();
       const items = deps.getItems();
 
-      let budgetINR: number;
-      if (body.budgetINR === undefined || body.budgetINR === null || body.budgetINR === "") {
-        const probe = solveBudgetDp(models, items, 0);
-        budgetINR = Math.round(probe.uncappedTotalCostINR * 0.5 * 100) / 100;
-      } else {
+      let budgetINR: number | undefined;
+      if (body.budgetINR !== undefined && body.budgetINR !== null && body.budgetINR !== "") {
         if (
           typeof body.budgetINR !== "number" ||
           !Number.isFinite(body.budgetINR) ||

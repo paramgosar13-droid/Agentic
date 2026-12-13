@@ -21,6 +21,7 @@ import {
   buildContextVector,
   createFreshArmStates,
   densifySalesSeries,
+  evaluateGate,
   extractLearnedThetas,
   invertMatrix,
   RL_ACTIONS,
@@ -70,6 +71,59 @@ async function main(): Promise<void> {
     "2026-11-04"
   );
   assert.deepEqual(dense, [10, 0, 5, 0]);
+
+  // 3b. Gate stays locked when totalRows >= 150 but no single SKU has >= 20 raw rows
+  const splitModels = Array.from({ length: 10 }, (_, i) => ({
+    sku: `S${i}`,
+    name: `Split ${i}`,
+    supplierId: "D",
+    asOfDate: "2026-12-08",
+    historyDays: 35,
+    confidence: "NORMAL" as const,
+    currentRegime: "STABLE" as const,
+    previousRegime: "STABLE" as const,
+    transitionDetected: false,
+    zScore: 0,
+    seasonality: [1, 1, 1, 1, 1, 1, 1],
+    seasonalityActive: true,
+    learnedAlpha: 0.3,
+    biasCorrection: 1,
+    mape: 0.1,
+    accuracyPercent: 90,
+    safetyStock: 5,
+    leadTimeDays: 5,
+    safetyBufferDays: 2,
+    currentStockUnits: 10,
+    horizonDays: 7,
+    avgDailyDemand: 2,
+    forecastHorizonUnits: 14,
+    dailyForecast: [2, 2, 2, 2, 2, 2, 2],
+    daysUntilDepletion: 5,
+    recommendedOrderUnits: 10,
+  }));
+  const splitItems = splitModels.map((m) => ({
+    sku: m.sku,
+    name: m.name,
+    currentStockUnits: 10,
+    unitCostINR: 50,
+    sellingPriceINR: 80,
+    leadTimeDays: 5,
+    safetyBufferDays: 2,
+    supplierId: "D",
+    initialEma: 2,
+    updatedAt: "2026-12-08T00:00:00.000Z",
+  }));
+  const splitSales = new Map(
+    splitModels.map((m) => [
+      m.sku,
+      Array.from({ length: 15 }, (_, d) => ({
+        sku: m.sku,
+        saleDate: `2026-11-${String(d + 1).padStart(2, "0")}`,
+        unitsSold: 2,
+      })),
+    ])
+  );
+  assert.equal(evaluateGate(splitModels, 150, splitItems, splitSales).unlocked, false);
 
   // 4. Full HTTP integration tests
   const tmpDir = mkdtempSync(join(tmpdir(), "rl-bandit-test-"));
@@ -171,7 +225,21 @@ async function main(): Promise<void> {
       "Repeated -1.0 penalties should shift LinUCB away from the penalized arm"
     );
 
-    // 4f. Reset returns all matrices cleanly to zero
+    // 4f. Inventory reset + re-import under same businessName must clear orphaned RL state
+    const invResetRes = await fetch(`${base}/api/inventory/reset`, { method: "POST" });
+    assert.equal(invResetRes.status, 200);
+    await fetch(`${base}/api/dataset/import`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ csvText: csvA, businessName: "Malabar RL Test", replaceExisting: true, currency: "INR" }),
+    });
+    const postInvResetStatus = await (await fetch(`${base}/api/optimizer/rl/status`)).json();
+    assert.equal(postInvResetStatus.onlineFeedbackCount, 0);
+    for (const arm of RL_ACTIONS) {
+      assert.equal(postInvResetStatus.armPullCounts[arm], 0);
+    }
+
+    // 4g. Explicit RL reset also returns all matrices cleanly to zero
     const resetRes = await fetch(`${base}/api/optimizer/rl/reset`, { method: "POST" });
     assert.equal(resetRes.status, 200);
     const resetData = await resetRes.json();

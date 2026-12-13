@@ -9,7 +9,7 @@
  */
 import type { AdaptationModel, Regime } from "./adaptationengine.js";
 import type { InventoryItemRecord } from "../db/database.js";
-import { buildDefaultIndianQuotes } from "../server/brain-routes.js";
+import { buildDefaultIndianQuotes } from "./decisionweights.js";
 
 export interface DpCandidateBundle {
   sku: string;
@@ -64,6 +64,7 @@ export interface DpAllocationResult {
   skusFundedFull: number;
   skusFundedPartial: number;
   skusDowngradedSupplier: number;
+  skusUpgradedSupplier: number;
   skusSkipped: number;
   excludedZeroCostSkus: Array<{ sku: string; name: string; recommendedUnits: number }>;
   decisions: DpSkuDecision[];
@@ -134,13 +135,9 @@ function buildDecisionNote(
 export function solveBudgetDp(
   models: AdaptationModel[],
   items: InventoryItemRecord[],
-  requestedBudgetINR: number
+  requestedBudgetINR?: number
 ): DpAllocationResult {
   const startedAt = performance.now();
-  const safeBudget = Number.isFinite(requestedBudgetINR) ? Math.max(0, round2(requestedBudgetINR)) : 0;
-  const maxB =
-    safeBudget > 0 ? Math.min(DP_BUCKETS, Math.max(1, Math.floor(safeBudget))) : 0;
-  const stepINR = maxB > 0 ? safeBudget / maxB : 1;
   const itemBySku = new Map(items.map((item) => [item.sku, item]));
 
   const excludedZeroCostSkus: Array<{ sku: string; name: string; recommendedUnits: number }> = [];
@@ -149,9 +146,15 @@ export function solveBudgetDp(
     item: InventoryItemRecord;
     primarySupplierId: string;
     primarySupplierName: string;
+    primaryUnitCostINR: number;
+    primaryFullCostINR: number;
+    uncappedSupplierId: string;
+    uncappedSupplierName: string;
     uncappedCostINR: number;
     uncappedProfitINR: number;
     hasRealMargin: boolean;
+    allLossMaking: boolean;
+    candidateBundles: DpCandidateBundle[];
     bundles: DpCandidateBundle[];
   }> = [];
 
@@ -181,11 +184,8 @@ export function solveBudgetDp(
 
     const primaryQuote = quotes[0]!;
     const uncappedUnits = model.recommendedOrderUnits;
-    const uncappedCostINR = round2(uncappedUnits * primaryQuote.unitCostINR);
-
-    const hasRealMargin =
-      Number.isFinite(item.sellingPriceINR) && item.sellingPriceINR > item.unitCostINR;
-    const realUnitMargin = hasRealMargin ? item.sellingPriceINR - item.unitCostINR : 0;
+    const primaryFullCostINR = round2(uncappedUnits * primaryQuote.unitCostINR);
+    const hasRetailPrice = Number.isFinite(item.sellingPriceINR) && item.sellingPriceINR > 0;
     const horizonWindow = Math.max(model.horizonDays || 7, model.leadTimeDays + 7);
     const urgency = urgencyMultiplier(model.currentRegime);
 
@@ -194,11 +194,6 @@ export function solveBudgetDp(
         model.daysUntilDepletion !== null ? Math.max(0, leadDays - model.daysUntilDepletion) : 0;
       return horizonWindow / (horizonWindow + stockoutDays);
     };
-
-    const primaryOnTime = computeOnTimeRatio(primaryQuote.leadTimeDays);
-    const uncappedProfitINR = hasRealMargin
-      ? round2(uncappedUnits * realUnitMargin * primaryOnTime)
-      : 0;
 
     const skipBundle: DpCandidateBundle = {
       sku: model.sku,
@@ -217,8 +212,10 @@ export function solveBudgetDp(
       bucketCost: 0,
     };
 
-    const rawBundles: DpCandidateBundle[] = [skipBundle];
+    const candidateBundles: DpCandidateBundle[] = [];
     const seenKeys = new Set<string>(["SKIP:0"]);
+    let uncappedBest: DpCandidateBundle | null = null;
+    let entryHasRealMargin = false;
 
     const tierSpecs: Array<{ label: "25%" | "50%" | "100%"; ratio: number }> =
       uncappedUnits >= 4
@@ -230,8 +227,14 @@ export function solveBudgetDp(
         : [{ label: "100%", ratio: 1.0 }];
 
     for (const quote of quotes) {
+      const quoteMargin = hasRetailPrice ? item.sellingPriceINR - quote.unitCostINR : 0;
+      // Never fund a quote whose wholesale cost >= selling price when retail price is known.
+      if (hasRetailPrice && quoteMargin <= 0) continue;
+
+      const hasPositiveMargin = hasRetailPrice && quoteMargin > 0;
+      if (hasPositiveMargin) entryHasRealMargin = true;
+      const unitUtility = hasPositiveMargin ? quoteMargin : item.unitCostINR * 0.25;
       const onTimeRatio = computeOnTimeRatio(quote.leadTimeDays);
-      const unitUtility = hasRealMargin ? realUnitMargin : quote.unitCostINR * 0.25;
 
       for (const spec of tierSpecs) {
         const units =
@@ -241,24 +244,18 @@ export function solveBudgetDp(
         seenKeys.add(dedupeKey);
 
         const totalCostINR = round2(units * quote.unitCostINR);
-        if (maxB <= 0 || totalCostINR > safeBudget + 1e-6) continue;
-
-        const bucketCost = Math.max(1, Math.ceil((totalCostINR - 1e-9) / stepINR));
-        if (bucketCost > maxB) continue;
-
         const concaveUnits = Math.pow(units / uncappedUnits, CONCAVE_EXPONENT) * uncappedUnits;
         const utilityScore = round2(
           concaveUnits * unitUtility * onTimeRatio * quote.reliabilityRating * urgency
         );
-        const protectedProfitINR = hasRealMargin
-          ? round2(units * realUnitMargin * onTimeRatio)
+        const protectedProfitINR = hasPositiveMargin
+          ? round2(units * quoteMargin * onTimeRatio)
           : 0;
-        const protectedRevenueINR =
-          Number.isFinite(item.sellingPriceINR) && item.sellingPriceINR > 0
-            ? round2(units * item.sellingPriceINR * onTimeRatio)
-            : 0;
+        const protectedRevenueINR = hasRetailPrice
+          ? round2(units * item.sellingPriceINR * onTimeRatio)
+          : 0;
 
-        rawBundles.push({
+        const bundle: DpCandidateBundle = {
           sku: model.sku,
           supplierId: quote.supplierId,
           supplierName: quote.name ?? quote.supplierId,
@@ -272,36 +269,72 @@ export function solveBudgetDp(
           protectedRevenueINR,
           protectedProfitINR,
           utilityScore,
-          bucketCost,
-        });
+          bucketCost: 0,
+        };
+        candidateBundles.push(bundle);
+
+        if (
+          bundle.tierLabel === "100%" &&
+          (!uncappedBest ||
+            bundle.utilityScore > uncappedBest.utilityScore ||
+            (bundle.utilityScore === uncappedBest.utilityScore &&
+              bundle.totalCostINR < uncappedBest.totalCostINR))
+        ) {
+          uncappedBest = bundle;
+        }
       }
     }
 
-    totalBundles += rawBundles.length;
     activeEntries.push({
       model,
       item,
       primarySupplierId: primaryQuote.supplierId,
       primarySupplierName: primaryQuote.name ?? primaryQuote.supplierId,
-      uncappedCostINR,
-      uncappedProfitINR,
-      hasRealMargin,
-      bundles: rawBundles,
+      primaryUnitCostINR: primaryQuote.unitCostINR,
+      primaryFullCostINR,
+      uncappedSupplierId: uncappedBest?.supplierId ?? primaryQuote.supplierId,
+      uncappedSupplierName: uncappedBest?.supplierName ?? primaryQuote.name ?? primaryQuote.supplierId,
+      uncappedCostINR: uncappedBest ? uncappedBest.totalCostINR : 0,
+      uncappedProfitINR: uncappedBest ? uncappedBest.protectedProfitINR : 0,
+      hasRealMargin: entryHasRealMargin || hasRetailPrice,
+      allLossMaking: hasRetailPrice && candidateBundles.length === 0,
+      candidateBundles,
+      bundles: [skipBundle],
     });
+  }
+
+  const rawUncappedTotal = activeEntries.reduce((s, e) => round2(s + e.uncappedCostINR), 0);
+  const safeBudget =
+    requestedBudgetINR === undefined
+      ? round2(rawUncappedTotal * 0.5)
+      : Number.isFinite(requestedBudgetINR)
+        ? Math.max(0, round2(requestedBudgetINR))
+        : 0;
+  const maxB =
+    safeBudget > 0 ? Math.min(DP_BUCKETS, Math.max(1, Math.floor(safeBudget))) : 0;
+  const stepINR = maxB > 0 ? safeBudget / maxB : 1;
+
+  for (const entry of activeEntries) {
+    for (const bundle of entry.candidateBundles) {
+      if (maxB <= 0 || bundle.totalCostINR > safeBudget + 1e-6) continue;
+      const bucketCost = Math.max(1, Math.ceil((bundle.totalCostINR - 1e-9) / stepINR));
+      if (bucketCost > maxB) continue;
+      entry.bundles.push({ ...bundle, bucketCost });
+    }
+    totalBundles += entry.bundles.length;
   }
 
   const n = activeEntries.length;
   const effectiveB = n > 0 ? maxB : 0;
   const stepSizeINR = effectiveB > 0 ? round2(stepINR) : 0;
 
-  // 2D Multi-Choice Knapsack DP table: dp[i][b] = max utility using first i SKUs within bucket b
-  const dp: Float64Array[] = Array.from({ length: n + 1 }, () => new Float64Array(effectiveB + 1));
+  // Rolling 2-row DP utility buffer; choice[i][b] retains backtrack indices.
+  let prevRow = new Float64Array(effectiveB + 1);
+  let currRow = new Float64Array(effectiveB + 1);
   const choice: Int32Array[] = Array.from({ length: n + 1 }, () => new Int32Array(effectiveB + 1));
   let statesComputed = 0;
 
   for (let i = 1; i <= n; i++) {
-    const prevRow = dp[i - 1]!;
-    const currRow = dp[i]!;
     const choiceRow = choice[i]!;
     const bundles = activeEntries[i - 1]!.bundles;
 
@@ -323,15 +356,17 @@ export function solveBudgetDp(
       choiceRow[b] = bestK;
       statesComputed++;
     }
+    const tmp = prevRow;
+    prevRow = currRow;
+    currRow = tmp;
   }
 
   // Pick highest utility, breaking ties in favor of lowest spend (smallest b)
-  const finalRow = dp[n]!;
   let bestB = 0;
   let bestUtility = -1;
   for (let b = 0; b <= effectiveB; b++) {
-    if (finalRow[b]! > bestUtility + 1e-9) {
-      bestUtility = finalRow[b]!;
+    if (prevRow[b]! > bestUtility + 1e-9) {
+      bestUtility = prevRow[b]!;
       bestB = b;
     }
   }
@@ -345,6 +380,31 @@ export function solveBudgetDp(
     cursorB = Math.max(0, cursorB - bundle.bucketCost);
   }
 
+  // Residual pass recovers small savings left behind by Math.ceil bucket quantization.
+  let spendSoFar = selectedBundleByIdx.reduce((s, b) => round2(s + b.totalCostINR), 0);
+  while (spendSoFar < safeBudget - 1e-6) {
+    let bestIdx = -1;
+    let bestCand: DpCandidateBundle | null = null;
+    let bestGainPerRupee = 0;
+    for (let i = 0; i < n; i++) {
+      const cur = selectedBundleByIdx[i]!;
+      for (const cand of activeEntries[i]!.bundles) {
+        const extraCost = round2(cand.totalCostINR - cur.totalCostINR);
+        const extraUtil = cand.utilityScore - cur.utilityScore;
+        if (extraUtil <= 1e-6 || spendSoFar + extraCost > safeBudget + 1e-6) continue;
+        const ratio = extraCost > 0 ? extraUtil / extraCost : extraUtil;
+        if (ratio > bestGainPerRupee) {
+          bestGainPerRupee = ratio;
+          bestIdx = i;
+          bestCand = cand;
+        }
+      }
+    }
+    if (bestIdx === -1 || !bestCand) break;
+    spendSoFar = round2(spendSoFar - selectedBundleByIdx[bestIdx]!.totalCostINR + bestCand.totalCostINR);
+    selectedBundleByIdx[bestIdx] = bestCand;
+  }
+
   let uncappedTotalCostINR = 0;
   let dpTotalSpendINR = 0;
   let totalProtectedRevenueINR = 0;
@@ -353,6 +413,7 @@ export function solveBudgetDp(
   let skusFundedFull = 0;
   let skusFundedPartial = 0;
   let skusDowngradedSupplier = 0;
+  let skusUpgradedSupplier = 0;
   let skusSkipped = 0;
 
   const decisions: DpSkuDecision[] = activeEntries.map((entry, idx) => {
@@ -368,7 +429,10 @@ export function solveBudgetDp(
     } else {
       if (chosen.units >= entry.model.recommendedOrderUnits) skusFundedFull++;
       else skusFundedPartial++;
-      if (chosen.supplierId !== entry.primarySupplierId) skusDowngradedSupplier++;
+      if (chosen.supplierId !== entry.primarySupplierId) {
+        if (chosen.unitCostINR > entry.primaryUnitCostINR) skusUpgradedSupplier++;
+        else skusDowngradedSupplier++;
+      }
     }
 
     return {
@@ -377,8 +441,8 @@ export function solveBudgetDp(
       regime: entry.model.currentRegime,
       daysUntilDepletion: entry.model.daysUntilDepletion,
       uncappedUnits: entry.model.recommendedOrderUnits,
-      uncappedSupplierId: entry.primarySupplierId,
-      uncappedSupplierName: entry.primarySupplierName,
+      uncappedSupplierId: entry.uncappedSupplierId,
+      uncappedSupplierName: entry.uncappedSupplierName,
       uncappedCostINR: entry.uncappedCostINR,
       chosenTier: chosen.tierLabel,
       chosenUnits: chosen.units,
@@ -390,13 +454,15 @@ export function solveBudgetDp(
       protectedRevenueINR: chosen.protectedRevenueINR,
       protectedProfitINR: chosen.protectedProfitINR,
       marginBasis: entry.hasRealMargin ? "actual" : "turnover_score",
-      decisionNote: buildDecisionNote(
-        chosen,
-        entry.model.recommendedOrderUnits,
-        entry.primarySupplierId,
-        entry.uncappedCostINR,
-        safeBudget
-      ),
+      decisionNote: entry.allLossMaking
+        ? "Skipped — selling price is at or below every supplier quote."
+        : buildDecisionNote(
+            chosen,
+            entry.model.recommendedOrderUnits,
+            entry.primarySupplierId,
+            entry.primaryFullCostINR,
+            safeBudget
+          ),
     };
   });
 
@@ -425,6 +491,7 @@ export function solveBudgetDp(
     skusFundedFull,
     skusFundedPartial,
     skusDowngradedSupplier,
+    skusUpgradedSupplier,
     skusSkipped,
     excludedZeroCostSkus,
     decisions,
